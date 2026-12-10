@@ -1,0 +1,207 @@
+# Design specification, not a configuration automatically consumed by 20/21/30.
+protocol_id: pilot_preprocessing_evaluation_v0.1
+status: proposed_development_protocol
+date: '2026-11-06'
+auto_loaded_by_analysis_cli: false
+master: Common/handoffs/Research_Master_Handoff.md
+scope: P0_preprocessing_and_evaluation_for_future_state_prior_ablations
+metadata_directory: Common/data/metadata/pilot_protocol_v01
+
+anchors:
+  upper: {velmeshev: L2/3, dup15q: L2-3}
+  layer4: {velmeshev: L4, dup15q: L4}
+  deep: {velmeshev: L5/6, dup15q: L5-6}
+anchor_mapping_status: provisional_requires_marker_and_maturity_review
+
+datasets:
+  velmeshev:
+    input: Common/data/processed/velmeshev2019_original_counts.h5ad
+    group_key: donor_id
+    group_interpretation: person
+    condition_key: condition
+    control_label: control
+    disease_label: ASD
+    cell_type_key: cell_type
+    gene_symbol_key: gene_symbol
+    context_key: brain_region
+    primary_context: PFC
+    secondary_contexts: [ACC]
+    min_groups_per_condition: 5
+    primary_cohort: groups_with_at_least_min_cells_in_every_primary_anchor
+    clinical_covariates: [age, sex, pmi_hours, rin]
+    technical_covariates: [batch_capture, batch_sequencing]
+    extra_qc_covariates: [genes, UMIs]
+  dup15q:
+    input: Common/data/processed/dup15q_cortical_organoids_counts.h5ad
+    group_key: cell_line_id
+    group_interpretation: line_proxy_person_mapping_unverified
+    condition_key: condition
+    control_label: control
+    disease_label: Dup15q
+    cell_type_key: cell_type
+    gene_symbol_key: gene_symbol
+    context_key: days_in_vitro
+    primary_context: 150
+    secondary_contexts: [100, 50]
+    min_groups_per_condition: 3
+    primary_cohort: groups_with_at_least_min_cells_in_every_primary_anchor
+    clinical_covariates: [sex]
+    technical_covariates: [batch_capture, batch_sequencing, source, reprograming]
+    extra_qc_covariates: [nFeature_RNA, nCount_RNA]
+    multivariable_residualization: not_primary_only_separately_flagged_exploratory_if_estimable
+    never_use_as_nuisance: [diagnosis, condition, Karyotype, cell_line_id, donor_id]
+
+preprocessing:
+  preserve_author_cell_set: true
+  additional_cell_qc: none_in_primary
+  zero_library_policy: stop_and_report_no_silent_cell_deletion
+  raw_counts_layer: counts
+  original_inputs_read_only: true
+  symbol_matching: exact_trimmed_case_sensitive_no_alias_guessing
+  duplicate_symbols: sum_raw_counts_before_log_transform
+  gene_universe: exact_symbol_intersection_of_both_feature_annotations
+  gene_universe_uses_expression_or_diagnosis: false
+  common_gene_file: Common/data/metadata/pilot_protocol_v01/common_gene_symbols.tsv
+  native_gene_universe: separately_reported_sensitivity_not_mixed_with_common_gene_results
+  library_size_denominator: all_original_feature_counts_before_common_gene_subsetting
+  normalize_target: 10000
+  log_transform: log1p
+  shared_gene_subsetting: after_library_size_calculation
+  projection_hvg_filter: false
+  missing_prior_vector: zero_vector_with_explicit_support_mask
+  diagnose_coverage_against: original_total_raw_counts
+  min_cells_per_group_celltype_context: 20
+  aggregate_cells: arithmetic_mean_within_group_celltype_context
+  condition_centroid: equal_group_weight
+  pooled_DIV: secondary_only_equal_DIV_weight_after_line_DIV_celltype_means_complete_timepoints
+  no_primary_integration_or_joint_batch_correction: true
+
+projection_conditions:
+  applies_to: [genept, scelmo]
+  shared_priors: same_asset_hash_across_datasets_and_conditions_per_model
+  reference: PP1
+  conditions:
+    PP0: {normalization: log1p_cp10k, pooling: aa, cell_l2: false}
+    PP1: {normalization: log1p_cp10k, pooling: wa, cell_l2: false}
+    PP2: {normalization: log1p_cp10k, pooling: wa, cell_l2: true}
+  aa_denominator: fixed_size_of_common_gene_universe
+  wa_denominator: sum_of_transformed_expression_over_entire_common_gene_universe
+  cell_l2_order: before_group_centroid
+  duplicate_condition_omitted: aa_plus_cell_l2_equals_wa_plus_cell_l2_for_nonzero_same_vector_sum
+
+reference_models:
+  pca:
+    gene_universe: same_common_gene_file
+    normalization: same_log1p_cp10k
+    hvg: {n: 2000, flavor: seurat, fit_on: training_groups_only}
+    components: 50
+    component_limit: min_50_training_cells_minus_1_selected_genes_minus_1
+    pca_fit_on: training_groups_only_in_primary_context_and_primary_anchors
+    fit_on_all_groups: descriptive_transductive_only
+  langcell:
+    input: original_raw_counts_official_tokenizer_and_Ensembl_mapping
+    gene_filtering: official_vocabulary_no_forced_HVG_or_projection_log_transform
+    track: native_full_system_reference_not_controlled_projection_preprocessing
+  biolord:
+    track: transductive_exploration_separate_from_inductive_model_ranking
+    heldout_line_inference: requires_additional_protocol
+    diagnosis_conditioning: false
+
+evaluation:
+  primary_anchors: [upper, layer4, deep]
+  missing_primary_anchor_policy: no_complete_macro_score_no_silent_denominator_change
+  same_cohort_and_splits_for_all_compared_conditions: true
+  classifier:
+    type: logistic_regression
+    preprocessing: train_fold_standard_scaler
+    C: 1.0
+    class_weight: balanced
+    solver: liblinear
+    max_iter: 2000
+    threshold: 0.5
+    hyperparameter_search: none
+  velmeshev_splits:
+    scheme: stratified_group_3fold
+    primary_seed: 20261105
+    sensitivity_seeds: [20261106, 20261107, 20261108, 20261109, 20261110, 20261111, 20261112, 20261113, 20261114]
+    primary_aggregation: equal_mean_AUROC_over_3_folds_then_3_primary_anchors
+    conditional_ci:
+      unit: donor
+      strata: primary_fold_x_condition
+      paired_across: models_preprocessing_conditions_and_primary_anchors
+      repeats: 1000
+      confidence: 0.95
+      refit_training: false
+      interpretation: fixed_primary_OOF_predictions_only_training_variability_not_covered
+    seed_sensitivity: distribution_of_scores_and_paired_differences_not_independent_replicates
+  dup15q_splits:
+    scheme: leave_one_line_per_class_out
+    expected_splits: 9
+    train_per_condition: 2
+    test_per_condition: 1
+    primary_aggregation: mean_within_pair_AUROC_over_9_pairs_then_3_primary_anchors
+    pooled_OOF_AUROC: descriptive_only_not_primary
+    CI: no_confirmatory_CI_or_line_generalization_claim_from_6_lines
+    resamples_are_independent_replicates: false
+  primary_metric: macro_within_split_AUROC
+  primary_preprocessing_contrast: candidate_minus_PP1_within_same_frozen_gene_prior
+  pca_comparison: method_reference_only_not_proof_of_text_prior_contribution
+  secondary_metrics:
+    - balanced_accuracy_at_fixed_threshold
+    - cell_type_group_holdout_balanced_accuracy
+    - group_balanced_shift_norm_and_within_model_permutation_z
+    - split_half_direction_cosine
+    - leave_one_group_out_shift_sensitivity
+    - QC_only_and_norm_only_diagnosis_prediction
+    - fold_local_QC_adjustment_sensitivity
+    - runtime_peak_memory_gene_and_count_coverage
+  inference:
+    statistical_unit: group_not_cell_or_fold_or_seed
+    velmeshev_shift_permutations: 1000
+    exchangeability: must_be_assessed_unblocked_is_exploratory
+    complete_confounding: suppress_disease_specific_inference
+    dup15q_shift_permutations: exact_all_20_balanced_line_label_assignments
+    dup15q_norm_test_min_exact_p: 0.1
+    dup15q_split_half: enumerate_9_one_plus_one_vs_two_plus_two_group_partitions
+    FDR: BH_per_dataset_context_over_all_planned_primary_anchor_condition_tests
+    planned_primary_shift_tests: 21 # (2 priors x 3 PP conditions + PCA) x 3 anchors
+  descriptive_only: [UMAP_separation, raw_shift_norm_across_models, condition_bootstrap_norm_interval_excluding_zero]
+
+decision_rules:
+  purpose: development_prioritization_not_confirmatory_model_selection
+  hard_validity:
+    - all_required_outputs_present_finite_nonzero_and_noncollapsed
+    - no_group_overlap_in_train_test
+    - same_frozen_gene_universe_cells_and_splits_for_matched_contrasts
+    - no_test_fitting_or_diagnosis_conditioning_for_independent_prediction
+    - all_3_primary_anchors_and_group_thresholds_met
+  operational_warning_thresholds_not_universal_standards:
+    within_anchor_PC1_variance_fraction_greater_than: 0.90
+    absolute_group_norm_vs_QC_Spearman_greater_than: 0.80
+    constant_norm_correlation: NA_not_zero_and_not_evidence_of_QC_removal
+  practical_margins_proposed_before_new_runs:
+    AUROC_improvement: 0.05
+    maximum_cell_type_balanced_accuracy_drop: 0.05
+  prefer_for_next_development:
+    - velmeshev_delta_macro_AUROC_at_least_0.05_vs_PP1_and_score_above_0.5
+    - paired_conditional_95percent_delta_CI_lower_above_0
+    - positive_delta_in_at_least_8_of_10_prespecified_velmeshev_splits
+    - no_more_than_0.05_cell_type_balanced_accuracy_drop_vs_same_model_PP1
+    - no_QC_or_technical_sensitivity_pattern_that_contradicts_interpretation
+  dup15q_role: report_support_or_context_specific_difference_not_select_hyperparameters_or_require_p_below_0.05
+  insufficient_evidence: retain_PP1_as_predeclared_reference_report_uncertainty_no_equivalence_claim
+  prior_semantic_claim: requires_later_E0_E3_and_N1_N4_controls
+
+implementation:
+  metadata_builder_only: Common/scripts/07_prepare_pilot_protocol.py
+  current_runner_automatically_implements_this_protocol: false
+  additions_required:
+    - frozen_common_gene_universe_input_with_original_library_size_denominator
+    - per_cell_L2_and_QC_diagnostics
+    - arbitrary_group_split_lists_and_within_split_metrics
+    - training_fold_HVG_PCA_reference
+    - paired_conditional_group_bootstrap_and_seed_sensitivity_summary
+    - exact_small_group_shift_permutations
+    - grouped_cell_type_prediction_and_QC_controls
+    - predeclared_multi_test_family_and_decision_summary
+  current_existing_results: historical_native_pooled_context_exploration_not_retrospectively_protocol_compliant

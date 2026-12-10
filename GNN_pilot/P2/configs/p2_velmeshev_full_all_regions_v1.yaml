@@ -1,0 +1,80 @@
+experiment_id: p2_velmeshev_all_regions_v1
+run_id: run_20261112_velmeshev_all_regions
+pipeline: P2
+dataset: velmeshev
+prepared: Common/data/metadata/gnn_benchmark_velmeshev_full_v1/velmeshev
+source: Common/data/processed/velmeshev2019_singlets.h5ad
+scope:
+  cells: 99634
+  brain_regions:
+  - ACC
+  - PFC
+  original_cell_types_retained: 17
+  diagnosis_cell_types: 17
+  ACC_diagnosis_types: 15
+  PFC_diagnosis_types: 16
+  statistical_unit: donor
+  all_regions_of_one_donor_in_same_split: true
+  split_generator: label_blind_KFold3_shuffle_seed20261105_sorted31_donor_IDs_without_y
+  primary_aggregation: within_split_equal_fixed17_types_then_equal_folds_then_training_seed
+  expression_fitting: full_cohort_transductive_diagnosis_label_holdout
+models:
+- scnet
+- scgnn
+- scgae
+- cgc
+- gcn
+- mlp
+fixed_reference: pca50
+seeds:
+- 20261111
+- 20261112
+- 20261113
+split_ids:
+- seed_20261105_fold_0
+- seed_20261105_fold_1
+- seed_20261105_fold_2
+updates: 3000
+model_config:
+  hidden_dim: 128
+  latent_dim: 32
+  dropout: 0.2
+  loss_bag_size: 8
+  learning_rate: 0.0001
+  weight_decay: 0.0001
+  margin: 1.0
+  ranking_weight: 1.0
+  context_size: 256
+  context_batch_size: 32
+  scnet_layers: 2
+  scgnn_heads: 2
+  scgnn_gat_hidden: 32
+  scgae_hidden: 64
+  cgc_hidden: 64
+  cgc_heads: 4
+  cgc_ffn: 128
+  cgc_transformer_layers: 2
+  cgc_gnn_layers: 3
+  cgc_gene_cap: 128
+  cgc_batch_size: 32
+  max_donors_per_class: 2
+evaluation:
+  query_cap: 2
+  matched_controls: 20
+  shared_perturbation_gene_support: 128
+  knn_k:
+  - 10
+  - 30
+  - 50
+  primary_knn_k: 30
+  normalized_inputs:
+  - library_fixed
+  - recompute_library
+  extra_experiments:
+  - 1
+  - 2
+  UMAP: same_ordered_all_97412_cells_representative_pair_0_seed_20261111
+preserve_without_retraining:
+- P1
+- existing_Perez_full_training
+followup_protocol: GNN_pilot/P2/configs/p2_full_followup_20261112.json

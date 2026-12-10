@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "name": "disease_prior_reproducibility_20261201",
+  "base_config": "configs/disease_prior_20261201.json",
+  "output": "results/disease_prior_20261201/reproducibility",
+  "report": "reports/disease_prior_20261201/additional_validation/02_graph_reproducibility",
+  "logs": "logs/disease_prior_20261201/reproducibility",
+  "e1_seeds": [
+    20261126,
+    20261202,
+    20261203
+  ],
+  "graph_seeds": [
+    20261201,
+    20261202,
+    20261203
+  ],
+  "e2_seeds": [
+    20261126,
+    20261127,
+    20261128
+  ],
+  "same_all_master_cells": 20610023,
+  "same_all_master_genes": 78414,
+  "same_original_donor_split": true,
+  "num_classes": 14,
+  "physical_gpu": 0,
+  "first_encoder_updates": 1000,
+  "disease_encoder_updates": 2580,
+  "validation_every": 258,
+  "full_cell_readouts": true,
+  "retain_full_cell_readouts": true,
+  "export_new_full_cell_embeddings": false,
+  "independent_data_validation": false,
+  "maximum_worker_attempts": 12,
+  "reuse_original_only_after_exact_binding_and_output_validation": true,
+  "graph_design": "cross all three E1 seeds with all three shuffle graphs; text/real share matched E1/E2 seeds",
+  "inference_scope": "same previously inspected test cohort; graph draws are Monte Carlo controls, not independent donor cohorts",
+  "graph_null_p_value_from_three_draws": false
+}

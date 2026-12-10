@@ -1,0 +1,13 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "biobert-graph-contrastive"
+version = "0.1.0"
+description = "Frozen text/graph prior and donor-level supervised disease contrastive prototype"
+requires-python = ">=3.10"
+dependencies = ["torch>=2.0", "numpy>=1.23", "pandas>=1.5", "scipy>=1.9", "transformers>=4.39", "h5py>=3.8", "anndata>=0.9"]
+
+[tool.setuptools.packages.find]
+where = ["src"]

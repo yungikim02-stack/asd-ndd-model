@@ -1,0 +1,72 @@
+{
+  "scELMo": {
+    "variant": "GPT3.5_gene_summary_wa",
+    "source": "https://sites.google.com/yale.edu/scelmolib",
+    "drive_id": "17x9jfDorZYqoaG-MZGiduKFzP6663awO",
+    "path": "LLM_pilot/assets/scELMo/ensem_emb_gpt3.5all_new.pickle",
+    "namespace": "gene_symbol",
+    "bytes": 508496173
+  },
+  "GenePT": {
+    "variant": "GenePT_w_NCBI_ada002",
+    "source": "https://zenodo.org/records/10833191",
+    "url": "https://zenodo.org/records/10833191/files/GenePT_emebdding_v2.zip?download=1",
+    "archive": "LLM_pilot/assets/GenePT/GenePT_emebdding_v2.zip",
+    "bytes": 574395233,
+    "md5": "3f6ce4317e3a0091978ae5cb8fbf05a3",
+    "directory": "LLM_pilot/assets/GenePT/official",
+    "namespace": "gene_symbol"
+  },
+  "LangCell": {
+    "source": "https://drive.google.com/drive/folders/1cuhVG9v0YoAnjW-t_WMpQQguajumCBTp",
+    "checkpoint": "LLM_pilot/assets/LangCell/ckpt",
+    "files": [
+      {
+        "drive_id": "1F8rIavbUzF3xqLjGDMhZTBHNl01mhc-q",
+        "path": "LLM_pilot/assets/LangCell/ckpt/cell_bert/config.json",
+        "bytes": 620
+      },
+      {
+        "drive_id": "119ic1oiZr6Lxa5Bguv240L-OL5lPGEAq",
+        "path": "LLM_pilot/assets/LangCell/ckpt/cell_bert/pytorch_model.bin",
+        "bytes": 157274017
+      },
+      {
+        "drive_id": "1hAdGHUw9nibnCmWd_p6LM2QnmRFJt7hw",
+        "path": "LLM_pilot/assets/LangCell/ckpt/text_bert/config.json",
+        "bytes": 722
+      },
+      {
+        "drive_id": "1HXP5blzlJ5sVNGBjBOUvdoLAU985zrfW",
+        "path": "LLM_pilot/assets/LangCell/ckpt/text_bert/pytorch_model.bin",
+        "bytes": 532629833
+      },
+      {
+        "drive_id": "1euTzbl3jHirjwDyTLhprdmjD25w7YwzC",
+        "path": "LLM_pilot/assets/LangCell/ckpt/cell_proj.bin",
+        "bytes": 526383
+      },
+      {
+        "drive_id": "1JhWEnLOb9Nl8pCztncx6_A6WyW_subgh",
+        "path": "LLM_pilot/assets/LangCell/ckpt/config.json",
+        "bytes": 566
+      },
+      {
+        "drive_id": "1t2x9dN8ifwVyMAvixYpxMxrGzbsR9I5P",
+        "path": "LLM_pilot/assets/LangCell/ckpt/ctm_head.bin",
+        "bytes": 7211
+      },
+      {
+        "drive_id": "1_4gLPOPGZBxvddEwYpIlrAhVl10Lf9Er",
+        "path": "LLM_pilot/assets/LangCell/ckpt/text_proj.bin",
+        "bytes": 788527
+      }
+    ],
+    "tokenizer_source": "microsoft/BiomedNLP-PubMedBERT-base-uncased-abstract-fulltext",
+    "tokenizer": "LLM_pilot/assets/LangCell/tokenizer"
+  },
+  "biolord": {
+    "pretrained_checkpoint": null,
+    "requires_dataset_training": true
+  }
+}

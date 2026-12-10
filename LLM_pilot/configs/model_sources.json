@@ -1,0 +1,30 @@
+{
+  "scELMo": {
+    "url": "https://github.com/HelloWorldLTY/scELMo.git",
+    "commit": "2bdbb6a80e5e184324209db0856e744dd784dcb5",
+    "sparse_paths": ["Clustering", "Get outputs from LLMs", "Cell-type Annotation"],
+    "paper": "https://doi.org/10.1016/j.patter.2025.101431",
+    "assets": "https://sites.google.com/yale.edu/scelmolib"
+  },
+  "GenePT": {
+    "url": "https://github.com/yiqunchen/GenePT.git",
+    "commit": "3602699e7425a7be577771f8f07e218db6c79b9f",
+    "sparse_paths": [],
+    "paper": "https://www.biorxiv.org/content/10.1101/2023.10.16.562533v2",
+    "assets": "https://zenodo.org/records/10833191"
+  },
+  "LangCell": {
+    "url": "https://github.com/PharMolix/LangCell.git",
+    "commit": "69e41ef2fae485b67703294b50f3150bb1d5bb9b",
+    "sparse_paths": ["data_preprocess", "geneformer_001", "LangCell-annotation-zeroshot", "LangCell-CE-annotation", "LangCell-annotation-fewshot"],
+    "paper": "https://arxiv.org/abs/2405.06708",
+    "assets": "https://drive.google.com/drive/folders/1cuhVG9v0YoAnjW-t_WMpQQguajumCBTp"
+  },
+  "biolord": {
+    "url": "https://github.com/nitzanlab/biolord.git",
+    "commit": "b7688790e49728d7f8d0906b980a629de484b19b",
+    "sparse_paths": ["src", "docs", "tests"],
+    "paper": "https://doi.org/10.1038/s41587-023-02079-x",
+    "assets": null
+  }
+}

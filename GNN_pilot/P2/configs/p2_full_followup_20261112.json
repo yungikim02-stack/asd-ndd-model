@@ -1,0 +1,449 @@
+{
+  "protocol_id": "p2_full_followup_v1",
+  "status": "frozen",
+  "frozen_at_utc": "2026-11-12T07:57:30.501754+00:00",
+  "purpose": "P2 full Velmeshev and full Perez; actual target expression, disease-marker input response, disease/type decomposition, valid prespecified testing",
+  "models": [
+    "scnet",
+    "scgnn",
+    "scgae",
+    "cgc",
+    "gcn",
+    "mlp",
+    "pca50"
+  ],
+  "training_seeds": [
+    20261111,
+    20261112,
+    20261113
+  ],
+  "datasets": {
+    "velmeshev": {
+      "source": "Common/data/processed/velmeshev2019_singlets.h5ad",
+      "prepared": "Common/data/metadata/gnn_benchmark_velmeshev_full_v1/velmeshev",
+      "run_root": "GNN_pilot/P2/results/benchmarks/p2_diagnosis_loss_v1/run_20261112_velmeshev_all_regions",
+      "source_shape": [
+        99634,
+        65217
+      ],
+      "contexts": [
+        "ACC",
+        "PFC"
+      ],
+      "original_cell_types": 17,
+      "groups": 31,
+      "disease_label": "ASD",
+      "control_label": "control",
+      "group_key": "donor_id",
+      "context_key": "brain_region",
+      "pseudobulk_directory": "Common/data/metadata/p2_full_pseudobulk_v1/velmeshev",
+      "targets": [
+        "CHD8",
+        "SHANK3",
+        "SYNGAP1",
+        "ARID1B"
+      ],
+      "followup_directory": "GNN_pilot/P2/results/extra_exp/full_cohort_followup_20261112/velmeshev"
+    },
+    "perez": {
+      "source": "Common/data/processed/perez2025_organoid_singlets.h5ad",
+      "prepared": "Common/data/metadata/gnn_benchmark_perez_full_v1/perez",
+      "run_root": "GNN_pilot/P2/results/benchmarks/p2_diagnosis_loss_v1/run_20261112_perez_all_div",
+      "source_shape": [
+        97412,
+        36601
+      ],
+      "contexts": [
+        "50",
+        "100",
+        "150"
+      ],
+      "original_cell_types": 11,
+      "groups": 6,
+      "disease_label": "Dup15q",
+      "control_label": "control",
+      "group_key": "donor_id",
+      "context_key": "days_in_vitro",
+      "pseudobulk_directory": "Common/data/metadata/p2_full_pseudobulk_v1/perez",
+      "targets": [
+        "UBE3A",
+        "GABRB3",
+        "GABRA5",
+        "GABRG3"
+      ],
+      "followup_directory": "GNN_pilot/P2/results/extra_exp/full_cohort_followup_20261112/perez"
+    }
+  },
+  "training": {
+    "optimizer_updates": 3000,
+    "new_Velmeshev_fold_generator": "label_blind_KFold_3_shuffle_seed20261105_sorted31_donor_IDs_no_y_no_seed_search",
+    "new_Velmeshev_minibatch_donors_per_class_per_type": 2,
+    "cells_per_selected_group_type": 8,
+    "sampling": "uniform_without_replacement_within_each_type_class; all_eligible_donors_remain_available_every_update",
+    "objective": "equal_type_class_balanced_BCE_plus_pair_logit_margin_ranking_on_uniform_class_balanced_donor_minibatches",
+    "ranking_margin": 1,
+    "ranking_weight": 1,
+    "source_cohort_or_original_annotations_removed": false,
+    "existing_Perez_training_changed": false,
+    "P1_retrained": false,
+    "fixed_logit_estimator": "unbiased_for_full_donor_objective_conditional_on_fixed_logits; verified loss and gradient fixture",
+    "BatchNorm_caveat": "CGCompass batch-dependent normalization means donor minibatching changes stochastic forward distribution; no claim of full-bag objective or numerical trajectory equivalence"
+  },
+  "pseudobulk": {
+    "raw_counts": "sum_original_raw_counts_per_donor_cell_type_context",
+    "full_gene_universe": "all_original_feature_rows; aggregate_identical_nonempty_gene_symbols_before_tests",
+    "detection": "positive_cell_fraction_per_donor_cell_type_context_from_original_counts",
+    "training_marker_profiles": "train_ids_only; equal_donor_CP10K_condition_means; no_NB_pvalue_screening",
+    "pseudocount_cp10k": 0.01,
+    "whole_cohort_pooled_results": "secondary_descriptive_no_formal_pooled_family",
+    "minimum_cells_per_group_type_context": 20,
+    "minimum_train_groups_per_condition_for_markers": 2,
+    "Perez_independence": "line_proxy_person_mapping_unverified; model_pvalues_require_independent_line_assumption; not_patient_generalization"
+  },
+  "perturbation": {
+    "query_cap": 2,
+    "matched_controls": 20,
+    "min_cells_per_group_type": 20,
+    "sampling_seed": 20261112,
+    "up_markers": 10,
+    "down_markers": 10,
+    "pseudocount_cp10k": 0.01,
+    "min_detection": 0,
+    "control_pool_size": 30,
+    "marker_support": "same_supported_128_genes_all_models; train_fold_only_direction_and_ranking",
+    "excluded_signature_genes": [
+      "CHD8",
+      "SHANK3",
+      "SYNGAP1",
+      "ARID1B",
+      "UBE3A",
+      "GABRB3",
+      "GABRA5",
+      "GABRG3"
+    ],
+    "signature_doses": [
+      {
+        "name": "primary",
+        "up": 1.5,
+        "down": 0.5
+      },
+      {
+        "name": "secondary",
+        "up": 2.0,
+        "down": 0.25
+      }
+    ],
+    "signature_mode": "multiplicative_forward_and_reversed_polarity_with_raw_zero_no_change_coverage",
+    "normalizations": [
+      "library_fixed",
+      "recompute"
+    ],
+    "contexts": {
+      "velmeshev": [
+        "all",
+        "ACC",
+        "PFC"
+      ],
+      "perez": [
+        "all",
+        "50",
+        "100",
+        "150"
+      ]
+    },
+    "single_gene_targets": {
+      "velmeshev": [
+        "CHD8",
+        "SHANK3",
+        "SYNGAP1",
+        "ARID1B"
+      ],
+      "perez": [
+        "UBE3A",
+        "GABRB3",
+        "GABRA5",
+        "GABRG3"
+      ]
+    },
+    "single_gene_factors": {
+      "velmeshev": [
+        0.25,
+        0.5
+      ],
+      "perez": [
+        1.5,
+        2.0
+      ]
+    },
+    "axis": "unit_norm_training_donor_balanced_same_type_same_context_disease_minus_control_centroid",
+    "signed_projection_delta": "dot(z_perturbed-z_original,unit_disease_axis)",
+    "control_adjusted_projection": "target_signed_delta_minus_mean_actual_count_matched_control_signed_deltas",
+    "additional_outputs": [
+      "matched_control_percentile",
+      "train_only_observed_log2FC_direction_alignment",
+      "raw_zero_and_no_change_counts",
+      "effective_CGCompass_bin_change",
+      "actual_control_gene_IDs_and_added_removed_RNA_mass",
+      "optional_train_control_axis_SD_standardization_if_estimable"
+    ],
+    "formal_pvalues": "not_computed_no_defensible_random_target_assignment_or_patient_independent_null; competitive_percentile_is_descriptive"
+  },
+  "decomposition": {
+    "cell_cap": 30,
+    "min_cells_per_group_type": 20,
+    "sampling_seed": 20261112,
+    "k": [
+      10,
+      30,
+      50
+    ],
+    "primary_k": 30,
+    "primary_distance": "euclidean",
+    "contexts": {
+      "velmeshev": [
+        "all",
+        "ACC",
+        "PFC"
+      ],
+      "perez": [
+        "all",
+        "50",
+        "100",
+        "150"
+      ]
+    },
+    "scaler": "fit_training_reference_cells_only_with_equal_donor_type_weight",
+    "axis": "mean_available_training_cell_type_balanced_donor_condition_contrasts_in_scaled_space_then_unit_norm",
+    "components": [
+      "original_scaled_Z",
+      "parallel_scalar_coordinate",
+      "orthogonal_residual_D_dimensions"
+    ],
+    "neighbor_pools": [
+      "all_conditions",
+      "within_condition"
+    ],
+    "classification": [
+      "train_only_cell_type_logistic_BA_macroF1",
+      "train_only_donor_type_mean_diagnosis_AUROC"
+    ],
+    "cosine": "secondary_for_original_and_orthogonal_only; NA_for_one_dimensional_parallel",
+    "undefined_axis": "NA_with_reason_no_arbitrary_fallback_vector",
+    "limitation": "single_linear_axis_does_not_remove_all_possible_disease_information",
+    "formal_pvalues": "descriptive_conditioned_on_frozen_encoders; no_cell_or_seed_pseudoreplication"
+  },
+  "statistical_families": {
+    "target_nb_primary": {
+      "null": "condition_log2_fold_change_equals_zero",
+      "test": "two_sided_negative_binomial_Wald",
+      "normalization": "DESeq2_poscounts_size_factors",
+      "minimum_cells_per_pseudobulk": 20,
+      "minimum_groups_per_condition": 3,
+      "prefilter_min_count": 10,
+      "prefilter_min_samples": 3,
+      "independent_filtering": false,
+      "low_count_or_nonestimable": "p_NA_with_reason; use_1_only_inside_planned_family_correction",
+      "target_genes": {
+        "velmeshev": [
+          "CHD8",
+          "SHANK3",
+          "SYNGAP1",
+          "ARID1B"
+        ],
+        "perez": [
+          "UBE3A",
+          "GABRB3",
+          "GABRA5",
+          "GABRG3"
+        ]
+      },
+      "primary_contexts": {
+        "velmeshev": [
+          "ACC",
+          "PFC"
+        ],
+        "perez": [
+          "50",
+          "100",
+          "150"
+        ]
+      },
+      "minimum_residual_df": 3,
+      "donor_or_line_is_sample_not_cell": true,
+      "design": "condition",
+      "planned_hypotheses": {
+        "velmeshev": 136,
+        "perez": 132
+      }
+    },
+    "target_nb_adjusted_secondary": {
+      "null": "condition_log2_fold_change_equals_zero",
+      "test": "two_sided_negative_binomial_Wald",
+      "normalization": "DESeq2_poscounts_size_factors",
+      "minimum_cells_per_pseudobulk": 20,
+      "minimum_groups_per_condition": 3,
+      "prefilter_min_count": 10,
+      "prefilter_min_samples": 3,
+      "independent_filtering": false,
+      "low_count_or_nonestimable": "p_NA_with_reason; use_1_only_inside_planned_family_correction",
+      "target_genes": {
+        "velmeshev": [
+          "CHD8",
+          "SHANK3",
+          "SYNGAP1",
+          "ARID1B"
+        ],
+        "perez": [
+          "UBE3A",
+          "GABRB3",
+          "GABRA5",
+          "GABRG3"
+        ]
+      },
+      "primary_contexts": {
+        "velmeshev": [
+          "ACC",
+          "PFC"
+        ],
+        "perez": [
+          "50",
+          "100",
+          "150"
+        ]
+      },
+      "minimum_residual_df": 3,
+      "donor_or_line_is_sample_not_cell": true,
+      "design": {
+        "velmeshev": [
+          "age",
+          "sex",
+          "pmi_hours",
+          "rin",
+          "batch_capture",
+          "batch_sequencing",
+          "condition"
+        ],
+        "perez": [
+          "sex",
+          "batch_capture",
+          "batch_sequencing",
+          "condition"
+        ]
+      },
+      "constant_terms": "omit_only_zero_variance_with_audit",
+      "other_rank_deficiency_or_missing_covariates": "not_estimable_do_not_adapt_design_to_pvalues",
+      "planned_hypotheses": {
+        "velmeshev": 136,
+        "perez": 132
+      }
+    },
+    "heldout_macro_AUROC_primary": {
+      "models": [
+        "scnet",
+        "scgnn",
+        "scgae",
+        "cgc",
+        "gcn",
+        "mlp",
+        "pca50"
+      ],
+      "contexts": {
+        "velmeshev": [
+          "all",
+          "ACC",
+          "PFC"
+        ],
+        "perez": [
+          "all",
+          "50",
+          "100",
+          "150"
+        ]
+      },
+      "planned_hypotheses": {
+        "velmeshev": 21,
+        "perez": 28
+      },
+      "null": "all_evaluable_heldout_folds_have_no_label_prediction_association_conditional_on_training_and_selection",
+      "alternative": "at_least_one_heldout_fold_association_NOT_a_global_mean_cross_validation_null",
+      "fold_statistic": "mean_seed_then_equal_fixed_supported_cell_type_AUROC",
+      "permutation_unit": "entire_donor_or_line_label_all_cells_contexts_together",
+      "hold_fixed": "all_outside_current_fold_labels; fixed_encoder_and_train_only_probe_predictions_from_current_fold_only",
+      "enumeration": "all_current_fold_binary_label_assignments_with_observed_case_count_including_observed_assignment",
+      "selection_conditioning": "recreate_original_split_generator_or_pair_selection_AND_entire_label_dependent_training_and_context_type_eligibility_signature",
+      "Velmeshev_split_generator": "KFold_3_shuffle_seed20261105_sorted_donor_ids_without_y",
+      "Perez_split_generator": "historical_condition_based_nine_leave_one_line_per_class_out; condition_on_complete_observed_pair_membership",
+      "exact_pvalue": "count(legal_statistics>=observed)/count(legal_statistics)",
+      "singleton_legal_null": "p_equals_1",
+      "unreconstructible_selection": "p_NA_not_an_approximate_formal_p",
+      "fold_combination": "min(1,number_of_planned_folds*min(fold_p)); missing_fold_p_enters_1"
+    },
+    "heldout_type_AUROC_secondary": {
+      "models": [
+        "scnet",
+        "scgnn",
+        "scgae",
+        "cgc",
+        "gcn",
+        "mlp",
+        "pca50"
+      ],
+      "contexts": {
+        "velmeshev": [
+          "all",
+          "ACC",
+          "PFC"
+        ],
+        "perez": [
+          "all",
+          "50",
+          "100",
+          "150"
+        ]
+      },
+      "planned_hypotheses": {
+        "velmeshev": 357,
+        "perez": 308
+      },
+      "fold_statistic": "mean_training_seed_AUROC_for_fixed_cell_type",
+      "same_conditional_permutation_as": "heldout_macro_AUROC_primary",
+      "unsupported_types_or_contexts": "reported_p_q_NA; contribute_1_inside_planned_family_correction"
+    }
+  },
+  "multiple_testing": {
+    "alpha": 0.05,
+    "primary_requested": "BH",
+    "arbitrary_dependence_sensitivity": "BY",
+    "separate_by": [
+      "dataset",
+      "prespecified_hypothesis_family"
+    ],
+    "nonestimable": "raw_p_and_reported_q_NA; null_placeholder_1_for_fixed_planned_family_size",
+    "selection_or_ranking_after_results": "prohibited"
+  },
+  "execution": {
+    "server": "d6",
+    "disconnect_safe": "systemd_user_service_Linger_yes",
+    "GPU0_intervention": "none",
+    "GPU_driver_failure": "CPU_fallback_with_unchanged_learning_budget; only_probe_GPU1",
+    "publication": "combined_full_P2_report_only_after_all_required_results_and_validation",
+    "original_checkpoint_embedding_tables_preserved": true
+  },
+  "references": [
+    {
+      "title": "DESeq2 official vignette",
+      "url": "https://www.bioconductor.org/packages/devel/bioc/vignettes/DESeq2/inst/doc/DESeq2.html"
+    },
+    {
+      "title": "Scikit-learn permutation_test_score",
+      "url": "https://scikit-learn.org/stable/modules/generated/sklearn.model_selection.permutation_test_score.html"
+    }
+  ],
+  "revision": "1.1",
+  "amendment_before_any_followup_results_or_full_Vel_training": {
+    "reason": "Distinguish unbiased fixed-logit donor-subsampling estimator from BatchNorm-dependent stochastic forward trajectories. No model outcome was inspected for this clarification.",
+    "previous_protocol_sha256": "db7982e0c802419714ff15e52614f2339069d80db54920ba8a9c686645f0b74c",
+    "amended_at_utc": "2026-11-12T07:57:56.793788+00:00"
+  },
+  "protocol_sha256": "ec6b1cec1781ac8452be8b41f6b18a460bf6562002fb7a57c7771747654ef926"
+}

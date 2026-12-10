@@ -1,0 +1,201 @@
+{
+  "schema_version": 1,
+  "model_name": "v0",
+  "experiment_name": "five_atlases_20261129",
+  "authorized_at_KST": "2026-11-29T13:31:58.592332+09:00",
+  "target_authorized": true,
+  "globals": {
+    "qc": {
+      "minimum_genes": 500,
+      "minimum_umi": 800,
+      "maximum_mito_percent": 5.0,
+      "minimum_mito_genes": 5,
+      "umi_mad_multiplier": 4.0,
+      "mad_consistency_scale": 1.4826,
+      "doublet_threshold": 0.3,
+      "expected_doublet_rate": 0.1,
+      "seed": 0,
+      "minimum_cells_per_library": 300
+    },
+    "physical_gpu": 0,
+    "first_encoder_updates": 1000,
+    "first_encoder_hidden_dim": 128,
+    "first_encoder_layers": 2,
+    "primary_seed": 20261126,
+    "seeds": [
+      20261126,
+      20261127,
+      20261128
+    ],
+    "split_seed": 20261129,
+    "max_updates": 2000,
+    "learning_rate": 0.0001,
+    "contrastive_weight": 0.1,
+    "temperature": 0.1,
+    "cells_per_bag": 32,
+    "classification_min_cells": 3,
+    "contrastive_min_cells": 20,
+    "donors_per_class": 2,
+    "disease_dim": 128,
+    "projection_dim": 64,
+    "dropout": 0.1,
+    "standardizer_minimum_std": 0.001,
+    "stop_early": false,
+    "checkpoint_selection": "last_fixed_2000_updates_no_validation_selection",
+    "require_valid_contrastive_learning": true,
+    "max_chunk_nnz": 5000000,
+    "chunk_rows": 1024,
+    "staging_root": "/workspace/asd-ndd-model/Data/staging/five_atlases_20261129",
+    "marker_policy": "approved_broad_RNA_markers_unknown_retained",
+    "save_all_cell_embeddings_primary_seed_only": true
+  },
+  "assets": {
+    "gene_summaries": "/workspace/asd-ndd-model/LLM_pilot/assets/GenePT/official/NCBI_UniProt_summary_of_genes.json",
+    "gene_reference": "/workspace/asd-ndd-model/Data/metadata/frozen_gene_reference_20261126.json",
+    "biobert_assets": "/workspace/asd-ndd-model/Model_development/v0/archive/initial_prototype_20261126/assets/biobert_base_cased_v1_2",
+    "mapkg_assets": "/workspace/asd-ndd-model/Model_development/v0/archive/initial_prototype_20261126/assets/mapkg_20261126"
+  },
+  "data_root": "/inputs/research-storage/atlas-data/alternative_atlases",
+  "model_root": "/workspace/asd-ndd-model/Model_development/v0",
+  "results_root": "/workspace/asd-ndd-model/Model_development/v0/results/five_atlases_20261129",
+  "report_root": "/workspace/asd-ndd-model/Model_development/v0/reports/five_atlases_20261129",
+  "log_root": "/workspace/asd-ndd-model/Model_development/v0/logs/five_atlases_20261129",
+  "source_collection_status": "/inputs/research-storage/atlas-data/alternative_atlases/reports/collection_status_20261129.json",
+  "datasets": [
+    {
+      "id": "notaras2022_scz_organoids_GSE184878",
+      "key": "notaras",
+      "task": "SCZ_vs_control",
+      "target_authorized": true,
+      "class_names": [
+        "Control",
+        "SCZ"
+      ],
+      "class_to_index": {
+        "Control": 0,
+        "SCZ": 1
+      },
+      "source_root": "/inputs/research-storage/atlas-data/alternative_atlases/notaras2022_scz_organoids_GSE184878",
+      "prepared_data_dir": "/inputs/research-storage/atlas-data/alternative_atlases/notaras2022_scz_organoids_GSE184878/processed/v0_hjl_20261129",
+      "split_method": "stratified_identity",
+      "n_splits": 3,
+      "results_dir": "/workspace/asd-ndd-model/Model_development/v0/results/five_atlases_20261129/notaras",
+      "report_dir": "/workspace/asd-ndd-model/Model_development/v0/reports/five_atlases_20261129/notaras",
+      "primary_time_point": null,
+      "marker_fallback_authorized": true
+    },
+    {
+      "id": "sebastian2023_nrxn1_scz_organoids_GSE228315",
+      "key": "nrxn1",
+      "task": "NRXN1_SCZ_vs_control",
+      "target_authorized": true,
+      "class_names": [
+        "Control",
+        "SCZ"
+      ],
+      "class_to_index": {
+        "Control": 0,
+        "SCZ": 1
+      },
+      "source_root": "/inputs/research-storage/atlas-data/alternative_atlases/sebastian2023_nrxn1_scz_organoids_GSE228315",
+      "prepared_data_dir": "/inputs/research-storage/atlas-data/alternative_atlases/sebastian2023_nrxn1_scz_organoids_GSE228315/processed/v0_hjl_20261129",
+      "split_method": "stratified_identity",
+      "n_splits": 4,
+      "results_dir": "/workspace/asd-ndd-model/Model_development/v0/results/five_atlases_20261129/nrxn1",
+      "report_dir": "/workspace/asd-ndd-model/Model_development/v0/reports/five_atlases_20261129/nrxn1",
+      "primary_time_point": null,
+      "marker_fallback_authorized": true
+    },
+    {
+      "id": "wang2025_ndd_organoid_atlas",
+      "key": "ndd",
+      "task": "NDD_five_class",
+      "target_authorized": true,
+      "class_names": [
+        "Healthy",
+        "Epilepsy",
+        "Microcephaly",
+        "Polymicrogyria",
+        "Intellectual_disability"
+      ],
+      "class_to_index": {
+        "Healthy": 0,
+        "Epilepsy": 1,
+        "Microcephaly": 2,
+        "Polymicrogyria": 3,
+        "Intellectual_disability": 4
+      },
+      "source_root": "/inputs/research-storage/atlas-data/alternative_atlases/wang2025_ndd_organoid_atlas",
+      "prepared_data_dir": "/inputs/research-storage/atlas-data/alternative_atlases/wang2025_ndd_organoid_atlas/processed/v0_hjl_20261129",
+      "split_method": "stratified_identity",
+      "n_splits": 3,
+      "results_dir": "/workspace/asd-ndd-model/Model_development/v0/results/five_atlases_20261129/ndd",
+      "report_dir": "/workspace/asd-ndd-model/Model_development/v0/reports/five_atlases_20261129/ndd",
+      "primary_time_point": null,
+      "marker_fallback_authorized": false
+    },
+    {
+      "id": "jerber2021_neuronal_differentiation",
+      "key": "jerber",
+      "task": "Day52_rotenone_vs_none",
+      "target_authorized": true,
+      "class_names": [
+        "NONE",
+        "ROT"
+      ],
+      "class_to_index": {
+        "NONE": 0,
+        "ROT": 1
+      },
+      "source_root": "/inputs/research-storage/atlas-data/alternative_atlases/jerber2021_neuronal_differentiation",
+      "prepared_data_dir": "/inputs/research-storage/atlas-data/alternative_atlases/jerber2021_neuronal_differentiation/processed/v0_hjl_20261129",
+      "split_method": "co_culture_component",
+      "n_splits": null,
+      "results_dir": "/workspace/asd-ndd-model/Model_development/v0/results/five_atlases_20261129/jerber",
+      "report_dir": "/workspace/asd-ndd-model/Model_development/v0/reports/five_atlases_20261129/jerber",
+      "primary_time_point": "D52",
+      "marker_fallback_authorized": false
+    },
+    {
+      "id": "duan2026_neuronal_KO_GSE312445",
+      "key": "ko",
+      "task": "WT_vs_three_gene_KOs",
+      "target_authorized": true,
+      "class_names": [
+        "WT",
+        "MEF2C_KO",
+        "RORB_KO",
+        "TCF4_KO"
+      ],
+      "class_to_index": {
+        "WT": 0,
+        "MEF2C_KO": 1,
+        "RORB_KO": 2,
+        "TCF4_KO": 3
+      },
+      "source_root": "/inputs/research-storage/atlas-data/alternative_atlases/duan2026_neuronal_KO_GSE312445",
+      "prepared_data_dir": "/inputs/research-storage/atlas-data/alternative_atlases/duan2026_neuronal_KO_GSE312445/processed/v0_hjl_20261129",
+      "split_method": "leave_one_time_out",
+      "n_splits": 3,
+      "results_dir": "/workspace/asd-ndd-model/Model_development/v0/results/five_atlases_20261129/ko",
+      "report_dir": "/workspace/asd-ndd-model/Model_development/v0/reports/five_atlases_20261129/ko",
+      "primary_time_point": null,
+      "marker_fallback_authorized": false
+    }
+  ],
+  "user_decisions": {
+    "targets": "NDD five classes; Jerber day52 NONE/ROT; KO WT+3KO four classes; existing SCZ binary for both SCZ cohorts",
+    "QC": "Existing HJL postmortem brain QC applied unchanged by explicit user choice",
+    "validation": "Fixed-step identity CV; strict co-culture component holdout for Jerber; time holdout retaining both line identities for KO",
+    "SCZ_cell_types": "Approved RNA-marker-derived broad annotations; uncertain cells remain unknown",
+    "KO_generalization": "New time/capture in two observed cell-line backgrounds, not unseen-line generalization"
+  },
+  "scientific_limits": [
+    "NDD orig.ident counts are RNA samples, not verified unrelated humans",
+    "Jerber donor_id entries are iPSC line names; co-culture connected groups remain intact",
+    "KO has only two lines and no verified clinical diagnosis; each KO/time has one capture",
+    "SCZ annotations derived from RNA markers are not author labels",
+    "Existing v0 architecture is reused; targets differ, so performance across datasets is not a model ranking",
+    "BioBERT and E1 fixed during task CE+0.1 SupCon training; each E2 and standardizer is refit on each training fold"
+  ]
+}

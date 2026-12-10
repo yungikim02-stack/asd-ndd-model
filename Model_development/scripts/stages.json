@@ -1,0 +1,1622 @@
+{
+  "schema_version": 1,
+  "versions": {
+    "v0": {
+      "workflows": {
+        "master": {
+          "description": "전체 통합 singlet의 원래 v0 학습·보고서",
+          "config": "configs/run_20261126.json",
+          "stages": {
+            "prepare": {
+              "prior": {
+                "script": "scripts/01_01_prepare_prior.py",
+                "description": "BioBERT/MAP-KG gene prior 준비·E1 학습",
+                "args": [
+                  "--config",
+                  "{config}",
+                  "--output",
+                  "{version_root}/assets/full_master_prior_20261126"
+                ]
+              },
+              "readouts": {
+                "script": "scripts/01_02_data_preparation.py",
+                "description": "최종 master 검사·donor 분할·전체 세포 readout",
+                "args": [
+                  "--master",
+                  "{master_h5ad}",
+                  "--final-manifest",
+                  "{master_manifest}",
+                  "--gene-prior",
+                  "{version_root}/assets/full_master_prior_20261126/frozen_gene_prior.npz",
+                  "--output",
+                  "{version_root}/results/prepared_20261126",
+                  "--seed",
+                  "{primary_seed}",
+                  "--config",
+                  "{config}"
+                ]
+              }
+            },
+            "train": {
+              "default": {
+                "script": "scripts/02_01_train_model.py",
+                "description": "세 seed E2 학습·held-out 평가",
+                "args": [
+                  "--config",
+                  "{config}",
+                  "--prepared",
+                  "{version_root}/results/prepared_20261126/preparation_manifest.json",
+                  "--output",
+                  "{version_root}/results/disease_20261126",
+                  "--all-seeds"
+                ]
+              }
+            },
+            "report": {
+              "base": {
+                "script": "scripts/04_01_write_report.py",
+                "description": "저장 예측에서 기본 통합 보고서 생성",
+                "args": [
+                  "--config",
+                  "{config}",
+                  "--results",
+                  "{version_root}/results/disease_20261126",
+                  "--output",
+                  "{version_root}/reports/full_master_20261126"
+                ]
+              },
+              "tables": {
+                "script": "scripts/04_02_summarize_full_master_results.py",
+                "description": "상세 지표·표·그림 집계",
+                "args": [
+                  "--config",
+                  "{config}"
+                ]
+              },
+              "umap": {
+                "script": "scripts/04_03_plot_full_master_embeddings.py",
+                "description": "고정 세포 패널의 E1/E2 UMAP",
+                "args": [
+                  "--root",
+                  "{version_root}"
+                ]
+              },
+              "extend": {
+                "script": "scripts/04_04_extend_full_master_report.py",
+                "description": "기존 통합 보고서에 상세 결과 갱신",
+                "args": [
+                  "--root",
+                  "{version_root}"
+                ]
+              }
+            },
+            "run": {
+              "default": {
+                "script": "scripts/05_01_run_workflow.py",
+                "description": "최종 입력 대기→prior→readout→학습→보고서 전체",
+                "args": [
+                  "--config",
+                  "{config}"
+                ]
+              }
+            }
+          },
+          "status": [
+            {
+              "name": "workflow",
+              "path": "reports/workflow_status.json"
+            },
+            {
+              "name": "prior",
+              "path": "assets/full_master_prior_20261126/prior_status.json"
+            },
+            {
+              "name": "preparation",
+              "path": "results/prepared_20261126/preparation_manifest.json"
+            },
+            {
+              "name": "training",
+              "path": "results/disease_20261126/seed_summary.json"
+            },
+            {
+              "name": "report",
+              "path": "reports/full_master_20261126/report_manifest.json"
+            }
+          ]
+        },
+        "additional": {
+          "description": "추가 검증: 표현·생물학·외부 atlas·모듈 대조",
+          "config": "configs/additional_validation_20261130.json",
+          "stages": {
+            "train": {
+              "ablations": {
+                "script": "scripts/05_04_run_full_master_ablations.py",
+                "description": "Text/graph/SupCon 여섯 조건 학습·평가",
+                "args": [
+                  "--root",
+                  "{version_root}"
+                ]
+              }
+            },
+            "evaluate": {
+              "representation": {
+                "script": "scripts/03_01_validate_full_master_representation.py",
+                "description": "kNN·ASW·분포 거리·shift 재현성",
+                "args": [
+                  "--root",
+                  "{version_root}"
+                ]
+              },
+              "biology": {
+                "script": "scripts/03_02_validate_full_master_biology.py",
+                "description": "Pseudobulk·DEG/pathway·C3/C4 교란 평가",
+                "args": []
+              },
+              "external": {
+                "script": "scripts/03_03_validate_full_master_external.py",
+                "description": "고정 v0의 외부 SCZ atlas 일반화",
+                "args": [
+                  "--root",
+                  "{version_root}"
+                ]
+              }
+            },
+            "report": {
+              "ablations": {
+                "script": "scripts/04_05_report_full_master_ablations.py",
+                "description": "저장된 대조실험 결과 보고서",
+                "args": []
+              },
+              "publish": {
+                "script": "scripts/04_04_extend_full_master_report.py",
+                "description": "추가 검증을 기존 통합 보고서에 통합",
+                "args": [
+                  "--root",
+                  "{version_root}"
+                ]
+              }
+            }
+          },
+          "status": [
+            {
+              "name": "overall",
+              "path": "reports/additional_validation_20261130/workflow_status.json"
+            },
+            {
+              "name": "representation:worker",
+              "path": "reports/additional_validation_20261130/representation/status.json"
+            },
+            {
+              "name": "representation:manifest",
+              "path": "reports/additional_validation_20261130/representation/manifest.json"
+            },
+            {
+              "name": "ablations:worker",
+              "path": "reports/additional_validation_20261130/ablations/status.json"
+            },
+            {
+              "name": "ablations:manifest",
+              "path": "reports/additional_validation_20261130/ablations/manifest.json"
+            },
+            {
+              "name": "biology:worker",
+              "path": "reports/additional_validation_20261130/biology/status.json"
+            },
+            {
+              "name": "biology:manifest",
+              "path": "reports/additional_validation_20261130/biology/manifest.json"
+            },
+            {
+              "name": "external:worker",
+              "path": "reports/additional_validation_20261130/external/status.json"
+            },
+            {
+              "name": "external:manifest",
+              "path": "reports/additional_validation_20261130/external/manifest.json"
+            }
+          ]
+        },
+        "text_encoders": {
+          "description": "Text encoder 3종 비교 (5조건 확장 이전 기록)",
+          "config": "configs/text_encoder_ablation_20261130.json",
+          "stages": {
+            "prepare": {
+              "default": {
+                "script": "scripts/05_05_run_text_encoder_ablation.py",
+                "description": "고정 text 특징→E1→전체 세포 readout",
+                "args": [
+                  "--root",
+                  "{version_root}",
+                  "--config",
+                  "{config}",
+                  "--stage",
+                  "prepare"
+                ]
+              }
+            },
+            "train": {
+              "default": {
+                "script": "scripts/05_05_run_text_encoder_ablation.py",
+                "description": "같은 donor 분할의 세 seed E2 학습",
+                "args": [
+                  "--root",
+                  "{version_root}",
+                  "--config",
+                  "{config}",
+                  "--stage",
+                  "train"
+                ]
+              }
+            },
+            "run": {
+              "default": {
+                "script": "scripts/05_05_run_text_encoder_ablation.py",
+                "description": "준비·학습·평가 전체 파이프라인",
+                "args": [
+                  "--root",
+                  "{version_root}",
+                  "--config",
+                  "{config}",
+                  "--stage",
+                  "all"
+                ]
+              }
+            },
+            "evaluate": {
+              "scores": {
+                "script": "scripts/03_04_compare_text_encoder_scores.py",
+                "description": "저장 donor 예측의 paired 통계 비교",
+                "args": [
+                  "--root",
+                  "{version_root}"
+                ]
+              },
+              "geometry": {
+                "script": "scripts/03_05_compare_text_encoder_embeddings.py",
+                "description": "고정 패널의 E1/E2 kNN·UMAP 비교",
+                "args": [
+                  "--root",
+                  "{version_root}"
+                ]
+              }
+            },
+            "report": {
+              "metrics": {
+                "script": "scripts/05_05_run_text_encoder_ablation.py",
+                "description": "학습 완료 후 기본 지표 보고서",
+                "args": [
+                  "--root",
+                  "{version_root}",
+                  "--config",
+                  "{config}",
+                  "--stage",
+                  "report"
+                ]
+              },
+              "final": {
+                "script": "scripts/04_08_finish_text_encoder_ablation.py",
+                "description": "완료된 지표·geometry를 그림 포함 보고서로 렌더링",
+                "args": [
+                  "--root",
+                  "{version_root}",
+                  "--render-only"
+                ]
+              }
+            }
+          },
+          "status": [
+            {
+              "name": "worker",
+              "path": "reports/text_encoder_ablation_20261130/status.json"
+            },
+            {
+              "name": "training",
+              "path": "results/text_encoder_ablation_20261130/training_manifest.json"
+            },
+            {
+              "name": "verification",
+              "path": "reports/text_encoder_ablation_20261130/final_verification.json"
+            }
+          ]
+        },
+        "text_controls": {
+          "description": "Text encoder 3종 + textless 대조 2종 비교",
+          "config": "configs/text_encoder_controls_20261130.json",
+          "stages": {
+            "prepare": {
+              "default": {
+                "script": "scripts/05_06_run_text_encoder_controls.py",
+                "description": "고정 text 특징→E1→전체 세포 readout",
+                "args": [
+                  "--root",
+                  "{version_root}",
+                  "--config",
+                  "{config}",
+                  "--stage",
+                  "prepare"
+                ]
+              }
+            },
+            "train": {
+              "default": {
+                "script": "scripts/05_06_run_text_encoder_controls.py",
+                "description": "같은 donor 분할의 세 seed E2 학습",
+                "args": [
+                  "--root",
+                  "{version_root}",
+                  "--config",
+                  "{config}",
+                  "--stage",
+                  "train"
+                ]
+              }
+            },
+            "run": {
+              "default": {
+                "script": "scripts/05_06_run_text_encoder_controls.py",
+                "description": "준비·학습·평가 전체 파이프라인",
+                "args": [
+                  "--root",
+                  "{version_root}",
+                  "--config",
+                  "{config}",
+                  "--stage",
+                  "all"
+                ]
+              }
+            },
+            "evaluate": {
+              "scores": {
+                "script": "scripts/03_06_compare_text_encoder_controls_scores.py",
+                "description": "저장 donor 예측의 paired 통계 비교",
+                "args": [
+                  "--root",
+                  "{version_root}"
+                ]
+              },
+              "geometry": {
+                "script": "scripts/03_07_compare_text_encoder_controls_embeddings.py",
+                "description": "고정 패널의 E1/E2 kNN·UMAP 비교",
+                "args": [
+                  "--root",
+                  "{version_root}"
+                ]
+              }
+            },
+            "report": {
+              "metrics": {
+                "script": "scripts/05_06_run_text_encoder_controls.py",
+                "description": "학습 완료 후 기본 지표 보고서",
+                "args": [
+                  "--root",
+                  "{version_root}",
+                  "--config",
+                  "{config}",
+                  "--stage",
+                  "report"
+                ]
+              },
+              "final": {
+                "script": "scripts/04_09_finish_text_encoder_controls.py",
+                "description": "완료된 지표·geometry를 그림 포함 보고서로 렌더링",
+                "args": [
+                  "--root",
+                  "{version_root}",
+                  "--render-only"
+                ]
+              }
+            }
+          },
+          "status": [
+            {
+              "name": "worker",
+              "path": "reports/text_encoder_controls_20261130/status.json"
+            },
+            {
+              "name": "training",
+              "path": "results/text_encoder_controls_20261130/training_manifest.json"
+            },
+            {
+              "name": "verification",
+              "path": "reports/text_encoder_controls_20261130/final_verification.json"
+            }
+          ]
+        },
+        "atlases": {
+          "description": "승인된 다섯 RNA atlas의 QC·교차검증",
+          "config": "configs/five_atlases_20261129.json",
+          "stages": {
+            "prepare": {
+              "genes": {
+                "script": "scripts/05_02_atlas_workflow.py",
+                "description": "다섯 atlas의 gene universe 정의",
+                "args": [
+                  "genes",
+                  "--config",
+                  "{config}"
+                ]
+              },
+              "counts": {
+                "script": "scripts/05_02_atlas_workflow.py",
+                "description": "지정 atlas QC·counts·metadata",
+                "args": [
+                  "prepare",
+                  "--config",
+                  "{config}"
+                ],
+                "environment": "data_qc",
+                "required_passthrough": [
+                  "--dataset"
+                ]
+              },
+              "readouts": {
+                "script": "scripts/05_02_atlas_workflow.py",
+                "description": "지정 atlas의 고정 prior readout",
+                "args": [
+                  "readouts",
+                  "--config",
+                  "{config}"
+                ],
+                "required_passthrough": [
+                  "--dataset"
+                ]
+              }
+            },
+            "train": {
+              "default": {
+                "script": "scripts/05_02_atlas_workflow.py",
+                "description": "지정 atlas·fold·seed의 고정 예산 E2 학습",
+                "args": [
+                  "train",
+                  "--config",
+                  "{config}"
+                ],
+                "required_passthrough": [
+                  "--dataset",
+                  "--fold",
+                  "--seed"
+                ]
+              }
+            },
+            "report": {
+              "default": {
+                "script": "scripts/04_06_atlas_report.py",
+                "description": "48회 학습 결과 감사·그림·최종 보고서",
+                "args": [
+                  "--config",
+                  "{config}"
+                ]
+              }
+            },
+            "run": {
+              "default": {
+                "script": "scripts/05_02_atlas_workflow.py",
+                "description": "다섯 atlas 전체 QC·prior·학습 파이프라인",
+                "args": [
+                  "run",
+                  "--config",
+                  "{config}"
+                ]
+              }
+            }
+          },
+          "status": [
+            {
+              "name": "workflow",
+              "path": "reports/five_atlases_20261129/workflow_status.json"
+            },
+            {
+              "name": "report",
+              "path": "reports/five_atlases_20261129/report_manifest.json"
+            }
+          ]
+        },
+        "jubao": {
+          "description": "Jubao SCZ/control: donor metadata 확보를 기다리는 임상 경로",
+          "config": "configs/jubao_diagnosis_20261127.json",
+          "stages": {
+            "prepare": {
+              "counts": {
+                "script": "scripts/01_06_jubao_preparation.py",
+                "description": "임상 donor metadata 확인·QC·분할",
+                "args": [
+                  "counts",
+                  "--input-manifest",
+                  "{capture_input_manifest}",
+                  "--config",
+                  "{config}",
+                  "--output",
+                  "{master_manifest_parent}",
+                  "--seed",
+                  "{split_seed}",
+                  "--unit-type",
+                  "donor"
+                ],
+                "environment": "data_qc"
+              },
+              "prior": {
+                "script": "scripts/01_01_prepare_prior.py",
+                "description": "Jubao 전 유전자 고정 prior",
+                "args": [
+                  "--config",
+                  "{config}",
+                  "--output",
+                  "{prior_dir}"
+                ]
+              },
+              "readouts": {
+                "script": "scripts/01_06_jubao_preparation.py",
+                "description": "Jubao 전체 세포 readout",
+                "args": [
+                  "readouts",
+                  "--dataset-manifest",
+                  "{master_manifest}",
+                  "--prior",
+                  "{prior_dir}/frozen_gene_prior.npz",
+                  "--config",
+                  "{config}",
+                  "--output",
+                  "{prepared_dir}"
+                ]
+              }
+            },
+            "train": {
+              "default": {
+                "script": "scripts/02_03_jubao_diagnosis.py",
+                "description": "두 시간 대조 모드의 진단 학습·보조 평가·보고서",
+                "args": [
+                  "--config",
+                  "{config}",
+                  "--prepared",
+                  "{prepared_dir}/preparation_manifest.json",
+                  "--output",
+                  "{results_dir}",
+                  "--mode",
+                  "both",
+                  "--all-seeds"
+                ]
+              }
+            },
+            "run": {
+              "default": {
+                "script": "scripts/05_03_run_jubao_workflow.py",
+                "description": "확인된 임상 입력 대기→QC→prior→학습",
+                "args": [
+                  "--config",
+                  "{config}"
+                ]
+              }
+            }
+          },
+          "status": [
+            {
+              "name": "workflow",
+              "path": "reports/jubao_diagnosis_20261127/workflow_status.json"
+            }
+          ]
+        }
+      }
+    },
+    "v1": {
+      "workflows": {
+        "disease_prior": {
+          "description": "외부 질환 prior: 설명/실제 관계/섞은 관계 비교",
+          "config": "configs/disease_prior_20261201.json",
+          "stages": {
+            "prepare": {
+              "assets": {
+                "script": "scripts/01_01_prepare_disease_assets.py",
+                "description": "외부 질환 정의·관계 확보",
+                "args": [
+                  "--output",
+                  "{version_root}/assets/disease_prior_20261201"
+                ]
+              },
+              "text": {
+                "script": "scripts/01_02_encode_disease_text.py",
+                "description": "질환·관계 문장의 고정 BioBERT embedding",
+                "args": [
+                  "--assets",
+                  "{version_root}/assets/disease_prior_20261201"
+                ]
+              }
+            },
+            "train": {
+              "default": {
+                "script": "scripts/02_01_run_disease_prior.py",
+                "description": "E1·readout·9회 E2 학습·평가·보고서 통합 실행",
+                "args": [
+                  "--root",
+                  "{version_root}",
+                  "--config",
+                  "{config}"
+                ]
+              }
+            },
+            "evaluate": {
+              "default": {
+                "script": "scripts/03_01_compare_disease_prior.py",
+                "description": "저장 결과 paired 통계·kNN·UMAP·보고서",
+                "args": [
+                  "--root",
+                  "{version_root}"
+                ]
+              }
+            },
+            "report": {
+              "default": {
+                "script": "scripts/03_01_compare_disease_prior.py",
+                "description": "완료된 학습 결과의 정량 평가·최종 보고서",
+                "args": [
+                  "--root",
+                  "{version_root}"
+                ]
+              }
+            },
+            "run": {
+              "default": {
+                "script": "scripts/02_01_run_disease_prior.py",
+                "description": "준비된 외부 prior를 사용하는 전체 학습 파이프라인",
+                "args": [
+                  "--root",
+                  "{version_root}",
+                  "--config",
+                  "{config}"
+                ]
+              }
+            }
+          },
+          "status": [
+            {
+              "name": "supervisor",
+              "path": "reports/disease_prior_20261201/supervisor_status.json"
+            },
+            {
+              "name": "worker",
+              "path": "reports/disease_prior_20261201/status.json"
+            },
+            {
+              "name": "training",
+              "path": "results/disease_prior_20261201/training_manifest.json"
+            },
+            {
+              "name": "verification",
+              "path": "reports/disease_prior_20261201/final_verification.json"
+            }
+          ]
+        },
+        "prior_validation": {
+          "description": "기존 3 seed 평균 AUROC 검증·E1/graph 반복·동일 v1 보고서 갱신",
+          "config": "configs/disease_prior_reproducibility_20261201.json",
+          "stages": {
+            "train": {
+              "repeats": {
+                "script": "scripts/02_02_repeat_disease_prior.py",
+                "description": "GPU0 예약 후 E1 12개·E2 36개 추가 학습; 검증 후 기존9회 재사용",
+                "args": [
+                  "--root",
+                  "{version_root}",
+                  "--config",
+                  "{config}",
+                  "--detach"
+                ]
+              }
+            },
+            "evaluate": {
+              "mean_auroc": {
+                "script": "scripts/03_02_validate_auroc_significance.py",
+                "description": "저장9개예측의3seed평균AUROC·paired donor bootstrap·다중보정",
+                "args": [
+                  "--root",
+                  "{version_root}"
+                ]
+              },
+              "graph_repeats": {
+                "script": "scripts/03_03_summarize_graph_reproducibility.py",
+                "description": "완료된45회예측의E1·graph 반복집계·donor 불확실성",
+                "args": [
+                  "--root",
+                  "{version_root}",
+                  "--config",
+                  "{config}"
+                ]
+              }
+            },
+            "report": {
+              "existing_report": {
+                "script": "scripts/04_01_publish_additional_validation.py",
+                "description": "기존 v1 report.md에추가검증표·그림·진행상태갱신",
+                "args": [
+                  "--root",
+                  "{version_root}"
+                ]
+              }
+            },
+            "run": {
+              "default": {
+                "script": "scripts/02_02_repeat_disease_prior.py",
+                "description": "접속종료와무관한추가반복·집계·기존보고서갱신",
+                "args": [
+                  "--root",
+                  "{version_root}",
+                  "--config",
+                  "{config}",
+                  "--detach"
+                ]
+              }
+            }
+          },
+          "status": [
+            {
+              "name": "mean_AUROC",
+              "path": "reports/disease_prior_20261201/additional_validation/01_mean_auroc/status.json"
+            },
+            {
+              "name": "repeat_supervisor",
+              "path": "reports/disease_prior_20261201/additional_validation/02_graph_reproducibility/supervisor_status.json"
+            },
+            {
+              "name": "repeat_worker",
+              "path": "reports/disease_prior_20261201/additional_validation/02_graph_reproducibility/status.json"
+            },
+            {
+              "name": "repeat_summary",
+              "path": "reports/disease_prior_20261201/additional_validation/02_graph_reproducibility/summary.json"
+            },
+            {
+              "name": "existing_report_update",
+              "path": "reports/disease_prior_20261201/additional_validation/report_update_manifest.json"
+            }
+          ]
+        },
+        "sysvi_prior": {
+          "description": "ASD 3코호트 sysVI30→projector128 · v1 GNN on/off; 기존 실험 완료 후 자동 실행",
+          "config": "configs/sysvi_prior_gnn_ablation_20261201.json",
+          "stages": {
+            "prepare": {
+              "default": {
+                "script": "scripts/02_03_run_sysvi_prior.py",
+                "description": "RNA를 읽어 학습하지 않는 셀·유전자·donor·prior 사전 검증",
+                "args": [
+                  "--root",
+                  "{version_root}",
+                  "--config",
+                  "{config}",
+                  "--preflight"
+                ]
+              }
+            },
+            "train": {
+              "default": {
+                "script": "scripts/02_03_run_sysvi_prior.py",
+                "description": "기존 v3·v1 반복 완료 후 공유 GPU0에서 두 조건×3seed 학습·평가",
+                "args": [
+                  "--root",
+                  "{version_root}",
+                  "--config",
+                  "{config}",
+                  "--detach"
+                ]
+              }
+            },
+            "run": {
+              "default": {
+                "script": "scripts/02_03_run_sysvi_prior.py",
+                "description": "선행 완료 게이트를 기다리는 독립 세션 대기 실행기",
+                "args": [
+                  "--root",
+                  "{version_root}",
+                  "--config",
+                  "{config}",
+                  "--detach"
+                ]
+              }
+            }
+          },
+          "status": [
+            {
+              "name": "queue",
+              "path": "reports/sysvi_prior_gnn_ablation_20261201/supervisor_status.json"
+            },
+            {
+              "name": "worker",
+              "path": "reports/sysvi_prior_gnn_ablation_20261201/status.json"
+            },
+            {
+              "name": "readiness",
+              "path": "reports/sysvi_prior_gnn_ablation_20261201/ready_to_run.json"
+            },
+            {
+              "name": "training",
+              "path": "results/sysvi_prior_gnn_ablation_20261201/training_manifest.json"
+            },
+            {
+              "name": "verification",
+              "path": "reports/sysvi_prior_gnn_ablation_20261201/final_verification.json"
+            }
+          ]
+        }
+      }
+    },
+    "v2": {
+      "workflows": {
+        "disease_transformer": {
+          "description": "질환 발현 근거와 MLP/Transformer/memory 대조",
+          "config": "configs/disease_transformer_20261201.json",
+          "stages": {
+            "prepare": {
+              "integrated": {
+                "script": null,
+                "description": "v2 준비는 독립 CLI가 아닙니다. E1·발현 근거는 run/train 내부에서 수행됩니다. prepare_expression_evidence.py를 단독 실행해 완료된 것으로 처리하지 않습니다.",
+                "args": []
+              }
+            },
+            "train": {
+              "default": {
+                "script": "scripts/02_01_run_disease_transformer.py",
+                "description": "E1·발현 근거·9회 E2 학습·평가·보고서 통합 실행",
+                "args": [
+                  "--root",
+                  "{version_root}",
+                  "--config",
+                  "{config}"
+                ]
+              }
+            },
+            "evaluate": {
+              "default": {
+                "script": "scripts/03_01_compare_disease_transformer.py",
+                "description": "완료된 v2 저장 결과의 paired 통계·kNN·UMAP",
+                "args": [
+                  "--root",
+                  "{version_root}"
+                ]
+              }
+            },
+            "report": {
+              "default": {
+                "script": "scripts/03_01_compare_disease_transformer.py",
+                "description": "완료된 학습 결과의 정량 평가·최종 보고서",
+                "args": [
+                  "--root",
+                  "{version_root}"
+                ]
+              }
+            },
+            "run": {
+              "default": {
+                "script": "scripts/02_01_run_disease_transformer.py",
+                "description": "Supervisor로 전체 학습·복구·후속 보고서",
+                "args": [
+                  "--root",
+                  "{version_root}",
+                  "--config",
+                  "{config}"
+                ]
+              }
+            }
+          },
+          "status": [
+            {
+              "name": "supervisor",
+              "path": "reports/disease_transformer_20261201/supervisor_status.json"
+            },
+            {
+              "name": "worker",
+              "path": "reports/disease_transformer_20261201/status.json"
+            },
+            {
+              "name": "training",
+              "path": "results/disease_transformer_20261201/training_manifest.json"
+            },
+            {
+              "name": "verification",
+              "path": "reports/disease_transformer_20261201/final_verification.json"
+            }
+          ]
+        }
+      }
+    },
+    "v3": {
+      "workflows": {
+        "no_gnn_prior": {
+          "description": "v1 실제 연결 모델의 2층 GNN 제거 대조실험",
+          "config": "configs/no_gnn_prior_20261201.json",
+          "stages": {
+            "prepare": {
+              "integrated": {
+                "script": null,
+                "description": "E1·전체 발현 표현 준비는 train/run 통합 실행 안에서 수행합니다.",
+                "args": []
+              }
+            },
+            "train": {
+              "default": {
+                "script": "scripts/02_01_run_no_gnn_prior.py",
+                "description": "GNN 없는 E1·전체 세포 표현·3 seed E2·평가·보고서",
+                "args": [
+                  "--root",
+                  "{version_root}",
+                  "--config",
+                  "{config}"
+                ]
+              }
+            },
+            "evaluate": {
+              "default": {
+                "script": "scripts/03_01_compare_no_gnn_prior.py",
+                "description": "저장된 v1–v3 예측·kNN·UMAP 비교",
+                "args": [
+                  "--root",
+                  "{version_root}"
+                ]
+              }
+            },
+            "report": {
+              "default": {
+                "script": "scripts/03_01_compare_no_gnn_prior.py",
+                "description": "v1–v3 지표·그림·비교 보고서 생성",
+                "args": [
+                  "--root",
+                  "{version_root}"
+                ]
+              }
+            },
+            "run": {
+              "default": {
+                "script": "scripts/02_01_run_no_gnn_prior.py",
+                "description": "독립 세션으로 전체 학습·복구·비교 보고서 실행",
+                "args": [
+                  "--root",
+                  "{version_root}",
+                  "--config",
+                  "{config}"
+                ]
+              }
+            }
+          },
+          "status": [
+            {
+              "name": "supervisor",
+              "path": "reports/no_gnn_prior_20261201/supervisor_status.json"
+            },
+            {
+              "name": "worker",
+              "path": "reports/no_gnn_prior_20261201/status.json"
+            },
+            {
+              "name": "training",
+              "path": "results/no_gnn_prior_20261201/training_manifest.json"
+            },
+            {
+              "name": "verification",
+              "path": "reports/no_gnn_prior_20261201/final_verification.json"
+            }
+          ]
+        }
+      }
+    },
+    "v4": {
+      "workflows": {
+        "disease_text_views": {
+          "description": "GNN 없는 v3 기반·질환 설명 네 종류 대조·현재93donor·기존 SysVI96 고정 재사용",
+          "config": "configs/disease_text_views_20261202.json",
+          "stages": {
+            "prepare": {
+              "audit_texts": {
+                "script": "scripts/01_01_prepare_disease_texts.py",
+                "description": "기존 32개 설명·근거 자산의 해시·형식 감사만 수행; E1·환자 RNA 준비 아님",
+                "args": [
+                  "--output",
+                  "{version_root}/assets/disease_text_views_20261202",
+                  "--verify-only"
+                ]
+              }
+            },
+            "train": {
+              "default": {
+                "script": "scripts/02_01_run_disease_views.py",
+                "description": "고정 SysVI 재사용·질환 설명 8조건×3seed E1/E2·평가·보고서 독립 실행",
+                "args": [
+                  "--root",
+                  "{version_root}",
+                  "--config",
+                  "{config}",
+                  "--detach"
+                ]
+              }
+            },
+            "evaluate": {
+              "default": {
+                "script": "scripts/03_01_evaluate_disease_views.py",
+                "description": "완료된 24회 저장 예측·kNN·UMAP·대응 donor 통계·v3 참고 비교 보고서",
+                "args": [
+                  "--root",
+                  "{version_root}",
+                  "--config",
+                  "{config}"
+                ]
+              }
+            },
+            "report": {
+              "default": {
+                "script": "scripts/03_01_evaluate_disease_views.py",
+                "description": "완료된 24회 저장 예측·kNN·UMAP·대응 donor 통계·v3 참고 비교 보고서",
+                "args": [
+                  "--root",
+                  "{version_root}",
+                  "--config",
+                  "{config}"
+                ]
+              }
+            },
+            "run": {
+              "default": {
+                "script": "scripts/02_01_run_disease_views.py",
+                "description": "고정 SysVI 재사용·질환 설명 8조건×3seed E1/E2·평가·보고서 독립 실행",
+                "args": [
+                  "--root",
+                  "{version_root}",
+                  "--config",
+                  "{config}",
+                  "--detach"
+                ]
+              }
+            }
+          },
+          "status": [
+            {
+              "name": "worker",
+              "path": "reports/disease_text_views_20261202/status.json"
+            },
+            {
+              "name": "launch_and_log",
+              "path": "reports/disease_text_views_20261202/launch.json"
+            },
+            {
+              "name": "failure",
+              "path": "reports/disease_text_views_20261202/failure.json"
+            },
+            {
+              "name": "training",
+              "path": "results/disease_text_views_20261202/training_runs.json"
+            },
+            {
+              "name": "report",
+              "path": "reports/disease_text_views_20261202/report_manifest.json"
+            },
+            {
+              "name": "verification",
+              "path": "reports/disease_text_views_20261202/final_verification.json"
+            }
+          ]
+        },
+        "coexpression": {
+          "description": "학습55donor RNA 기반 유전자–유전자 공발현 그래프만 구성; 기존 분류 결과·노드 특징·질환–유전자 연결 보존",
+          "config": "configs/coexpression_20261202.json",
+          "stages": {
+            "prepare": {
+              "default": {
+                "script": "scripts/01_02_prepare_coexpression.py",
+                "description": "학습 donor raw RNA 기반 유전자 공발현 그래프·근거·보고서 준비만 수행; E1/E2 모델 학습 없음",
+                "args": [
+                  "--root",
+                  "{version_root}",
+                  "--config",
+                  "{config}",
+                  "--detach"
+                ]
+              }
+            },
+            "run": {
+              "default": {
+                "script": "scripts/01_02_prepare_coexpression.py",
+                "description": "학습 donor raw RNA 기반 유전자 공발현 그래프·근거·보고서 준비만 수행; E1/E2 모델 학습 없음",
+                "args": [
+                  "--root",
+                  "{version_root}",
+                  "--config",
+                  "{config}",
+                  "--detach"
+                ]
+              }
+            }
+          },
+          "status": [
+            {
+              "name": "worker",
+              "path": "reports/coexpression_20261202/status.json"
+            },
+            {
+              "name": "launch_and_log",
+              "path": "reports/coexpression_20261202/launch.json"
+            },
+            {
+              "name": "failure",
+              "path": "reports/coexpression_20261202/failure.json"
+            },
+            {
+              "name": "verification",
+              "path": "reports/coexpression_20261202/final_verification.json"
+            }
+          ]
+        },
+        "edge_screen": {
+          "description": "R0–R4 엣지 구성 대조 5조건×3seed만 실행; GPU0가 비면 시작하고 후속 실험 없음",
+          "config": "configs/edge_screen_20261202.json",
+          "stages": {
+            "prepare": {
+              "default": {
+                "script": "scripts/02_02_run_edge_screen.py",
+                "description": "기존 입력·공통 관계 문장·동일 연결 수 그래프를 CPU에서 준비·검증; GPU 학습 없음",
+                "args": [
+                  "--root",
+                  "{version_root}",
+                  "--config",
+                  "{config}",
+                  "--prepare-only"
+                ]
+              }
+            },
+            "train": {
+              "default": {
+                "script": "scripts/02_02_run_edge_screen.py",
+                "description": "GPU0 유휴·공통 잠금 확인 후 15회 E1/E2·평가·보고서 독립 실행",
+                "args": [
+                  "--root",
+                  "{version_root}",
+                  "--config",
+                  "{config}",
+                  "--detach"
+                ]
+              }
+            },
+            "evaluate": {
+              "default": {
+                "script": "scripts/03_02_evaluate_edge_screen.py",
+                "description": "완료된 R0–R4×3seed 저장 예측·embedding으로 비교 평가·보고서 생성; 학습 없음",
+                "args": [
+                  "--root",
+                  "{version_root}",
+                  "--config",
+                  "{config}"
+                ]
+              }
+            },
+            "report": {
+              "default": {
+                "script": "scripts/03_02_evaluate_edge_screen.py",
+                "description": "완료된 R0–R4×3seed 저장 예측·embedding으로 비교 평가·보고서 생성; 학습 없음",
+                "args": [
+                  "--root",
+                  "{version_root}",
+                  "--config",
+                  "{config}"
+                ]
+              }
+            },
+            "run": {
+              "default": {
+                "script": "scripts/02_02_run_edge_screen.py",
+                "description": "GPU0 유휴·공통 잠금 확인 후 15회 E1/E2·평가·보고서 독립 실행",
+                "args": [
+                  "--root",
+                  "{version_root}",
+                  "--config",
+                  "{config}",
+                  "--detach"
+                ]
+              }
+            }
+          },
+          "status": [
+            {
+              "name": "worker_and_gpu_queue",
+              "path": "reports/edge_screen_20261202/status.json"
+            },
+            {
+              "name": "launch_and_log",
+              "path": "reports/edge_screen_20261202/launch.json"
+            },
+            {
+              "name": "failure",
+              "path": "reports/edge_screen_20261202/failure.json"
+            },
+            {
+              "name": "graphs",
+              "path": "assets/edge_screen_20261202/manifest.json"
+            },
+            {
+              "name": "training",
+              "path": "results/edge_screen_20261202/training_runs.json"
+            },
+            {
+              "name": "report",
+              "path": "reports/edge_screen_20261202/report_manifest.json"
+            },
+            {
+              "name": "verification",
+              "path": "reports/edge_screen_20261202/final_verification.json"
+            }
+          ]
+        },
+        "graph_comparison_gpu1": {
+          "description": "물리 GPU1에서 MAP-KG·공발현 R2/R3×3seed,6회 E1/E2를 새로 학습; 기존 GPU0 결과 보존",
+          "config": "configs/graph_comparison_gpu1_20261202.json",
+          "stages": {
+            "prepare": {
+              "default": {
+                "script": "scripts/02_03_run_gpu1_graph_comparison.py",
+                "description": "기존 그래프·RNA 전처리·대응을 CPU에서 점검; CUDA 학습 없음",
+                "args": [
+                  "--root",
+                  "{version_root}",
+                  "--config",
+                  "{config}",
+                  "--prepare-only"
+                ]
+              }
+            },
+            "train": {
+              "default": {
+                "script": "scripts/02_03_run_gpu1_graph_comparison.py",
+                "description": "GPU1 UUID·유휴·전용 잠금 확인 후6회 새 E1/E2·평가·보고서 독립 실행",
+                "args": [
+                  "--root",
+                  "{version_root}",
+                  "--config",
+                  "{config}",
+                  "--detach"
+                ]
+              }
+            },
+            "evaluate": {
+              "default": {
+                "script": "scripts/03_03_evaluate_gpu1_graph_comparison.py",
+                "description": "완료된 GPU1 R2/R3×3seed 저장 예측·embedding의 평가·보고서 재생성; 학습 없음",
+                "args": [
+                  "--root",
+                  "{version_root}",
+                  "--config",
+                  "{config}"
+                ]
+              }
+            },
+            "report": {
+              "default": {
+                "script": "scripts/03_03_evaluate_gpu1_graph_comparison.py",
+                "description": "완료된 GPU1 R2/R3×3seed 저장 예측·embedding의 평가·보고서 재생성; 학습 없음",
+                "args": [
+                  "--root",
+                  "{version_root}",
+                  "--config",
+                  "{config}"
+                ]
+              }
+            },
+            "run": {
+              "default": {
+                "script": "scripts/02_03_run_gpu1_graph_comparison.py",
+                "description": "GPU1 UUID·유휴·전용 잠금 확인 후6회 새 E1/E2·평가·보고서 독립 실행",
+                "args": [
+                  "--root",
+                  "{version_root}",
+                  "--config",
+                  "{config}",
+                  "--detach"
+                ]
+              }
+            }
+          },
+          "status": [
+            {
+              "name": "worker_and_gpu_queue",
+              "path": "reports/graph_comparison_gpu1_20261202/status.json"
+            },
+            {
+              "name": "launch_and_log",
+              "path": "reports/graph_comparison_gpu1_20261202/launch.json"
+            },
+            {
+              "name": "gpu_identity",
+              "path": "reports/graph_comparison_gpu1_20261202/gpu_identity.json"
+            },
+            {
+              "name": "failure",
+              "path": "reports/graph_comparison_gpu1_20261202/failure.json"
+            },
+            {
+              "name": "report",
+              "path": "reports/graph_comparison_gpu1_20261202/report_manifest.json"
+            },
+            {
+              "name": "verification",
+              "path": "reports/graph_comparison_gpu1_20261202/final_verification.json"
+            },
+            {
+              "name": "training",
+              "path": "results/graph_comparison_gpu1_20261202/training_runs.json"
+            }
+          ]
+        },
+        "projector_comparison": {
+          "description": "GPU1에서 주 projector 3구조×3seed E1/E2 비교; MAP-KG R2 입력·고정 BioBERT/SysVI·출력128 유지",
+          "config": "configs/projector_comparison_20261202.json",
+          "stages": {
+            "prepare": {
+              "default": {
+                "script": "scripts/02_04_run_projector_comparison.py",
+                "description": "현재93donor·R2 그래프·고정 특징·분할을 CPU에서 준비·검증; 학습 없음",
+                "args": [
+                  "--root",
+                  "{version_root}",
+                  "--config",
+                  "{config}",
+                  "--prepare-only"
+                ]
+              }
+            },
+            "train": {
+              "default": {
+                "script": "scripts/02_04_run_projector_comparison.py",
+                "description": "GPU1 유휴·전용 잠금 확인 후3조건×3seed E1/E2·평가·보고서 독립 실행",
+                "args": [
+                  "--root",
+                  "{version_root}",
+                  "--config",
+                  "{config}",
+                  "--detach"
+                ]
+              }
+            },
+            "evaluate": {
+              "default": {
+                "script": "scripts/03_04_evaluate_projector_comparison.py",
+                "description": "완료된9회 projector 비교 예측·embedding의 평가·그림·보고서 재생성; 학습 없음",
+                "args": [
+                  "--root",
+                  "{version_root}",
+                  "--config",
+                  "{config}"
+                ]
+              }
+            },
+            "report": {
+              "default": {
+                "script": "scripts/03_04_evaluate_projector_comparison.py",
+                "description": "완료된9회 projector 비교 예측·embedding의 평가·그림·보고서 재생성; 학습 없음",
+                "args": [
+                  "--root",
+                  "{version_root}",
+                  "--config",
+                  "{config}"
+                ]
+              }
+            },
+            "run": {
+              "default": {
+                "script": "scripts/02_04_run_projector_comparison.py",
+                "description": "GPU1에서3조건×3seed E1/E2·평가·보고서까지 독립 실행",
+                "args": [
+                  "--root",
+                  "{version_root}",
+                  "--config",
+                  "{config}",
+                  "--detach"
+                ]
+              }
+            }
+          },
+          "status": [
+            {
+              "name": "worker_and_gpu_queue",
+              "path": "reports/projector_comparison_20261202/status.json"
+            },
+            {
+              "name": "launch_and_log",
+              "path": "reports/projector_comparison_20261202/launch.json"
+            },
+            {
+              "name": "gpu_identity",
+              "path": "reports/projector_comparison_20261202/gpu_identity.json"
+            },
+            {
+              "name": "failure",
+              "path": "reports/projector_comparison_20261202/failure.json"
+            },
+            {
+              "name": "training",
+              "path": "results/projector_comparison_20261202/training_runs.json"
+            },
+            {
+              "name": "report",
+              "path": "reports/projector_comparison_20261202/report_manifest.json"
+            },
+            {
+              "name": "verification",
+              "path": "reports/projector_comparison_20261202/final_verification.json"
+            }
+          ]
+        }
+      }
+    },
+    "v5": {
+      "workflows": {
+        "attribute_repair": {
+          "description": "원래 v3의 E1을 이름–실제 속성 대조학습으로 수정; 전체 통합 자료에서 v3와 비교",
+          "config": "configs/attribute_repair_20261202.json",
+          "stages": {
+            "prepare": {
+              "default": {
+                "script": "scripts/02_01_run_attribute_repair.py",
+                "description": "외부 속성·원본 분할·코드를 준비하고 검증; E2 학습 없음",
+                "args": [
+                  "--root",
+                  "{version_root}",
+                  "--config",
+                  "{config}",
+                  "--prepare-only"
+                ]
+              }
+            },
+            "train": {
+              "default": {
+                "script": "scripts/02_01_run_attribute_repair.py",
+                "description": "GPU1 독립 세션에서 E1·전체 세포 표현·3seed E2·비교 보고서 실행",
+                "args": [
+                  "--root",
+                  "{version_root}",
+                  "--config",
+                  "{config}",
+                  "--detach"
+                ]
+              }
+            },
+            "evaluate": {
+              "default": {
+                "script": "scripts/03_01_compare_attribute_repair.py",
+                "description": "완료된 v3–v5의 예측·표현·유의성·그림을 평가",
+                "args": [
+                  "--root",
+                  "{version_root}",
+                  "--config",
+                  "{config}"
+                ]
+              }
+            },
+            "report": {
+              "default": {
+                "script": "scripts/03_01_compare_attribute_repair.py",
+                "description": "v3–v5 비교표·그림·한국어 보고서 생성",
+                "args": [
+                  "--root",
+                  "{version_root}",
+                  "--config",
+                  "{config}"
+                ]
+              }
+            },
+            "run": {
+              "default": {
+                "script": "scripts/02_01_run_attribute_repair.py",
+                "description": "독립 supervisor에서 준비부터 v3 비교 보고서까지 실행",
+                "args": [
+                  "--root",
+                  "{version_root}",
+                  "--config",
+                  "{config}",
+                  "--detach"
+                ]
+              }
+            }
+          },
+          "status": [
+            {
+              "name": "supervisor",
+              "path": "reports/attribute_repair_20261202/supervisor_status.json"
+            },
+            {
+              "name": "worker",
+              "path": "reports/attribute_repair_20261202/status.json"
+            },
+            {
+              "name": "training",
+              "path": "results/attribute_repair_20261202/training_manifest.json"
+            },
+            {
+              "name": "verification",
+              "path": "reports/attribute_repair_20261202/final_verification.json"
+            }
+          ]
+        },
+        "v4_subset_comparison": {
+          "description": "v4 축소자료에서 v3·v5 E1을 각각 새로 학습하고 동일 SysVI 결합 E2에서 비교; 물리 GPU0",
+          "config": "configs/v4_subset_comparison_20261202.json",
+          "stages": {
+            "prepare": {
+              "default": {
+                "script": "scripts/02_02_run_v4_subset_comparison.py",
+                "description": "v4의 고정 입력·분할·GG/DG와 v5 이름·속성 대응 검증",
+                "args": [
+                  "--root",
+                  "{version_root}",
+                  "--config",
+                  "{config}",
+                  "--prepare-only"
+                ]
+              }
+            },
+            "train": {
+              "default": {
+                "script": "scripts/02_02_run_v4_subset_comparison.py",
+                "description": "GPU0 독립 실행: v3·v5 각각 E1/E2 세 seed 학습 후 보고서",
+                "args": [
+                  "--root",
+                  "{version_root}",
+                  "--config",
+                  "{config}",
+                  "--detach"
+                ]
+              }
+            },
+            "evaluate": {
+              "default": {
+                "script": "scripts/03_02_compare_v4_subset.py",
+                "description": "동일 donor의 분류·대응 구간·kNN·UMAP 평가",
+                "args": [
+                  "--root",
+                  "{version_root}",
+                  "--config",
+                  "{config}"
+                ]
+              }
+            },
+            "report": {
+              "default": {
+                "script": "scripts/03_02_compare_v4_subset.py",
+                "description": "그림 포함 v3–v5 축소자료 비교 보고서",
+                "args": [
+                  "--root",
+                  "{version_root}",
+                  "--config",
+                  "{config}"
+                ]
+              }
+            },
+            "run": {
+              "default": {
+                "script": "scripts/02_02_run_v4_subset_comparison.py",
+                "description": "준비→두 모델 학습→평가→비교 보고서 독립 실행",
+                "args": [
+                  "--root",
+                  "{version_root}",
+                  "--config",
+                  "{config}",
+                  "--detach"
+                ]
+              }
+            }
+          },
+          "status": [
+            {
+              "name": "supervisor",
+              "path": "reports/v3_v5_v4_subset_20261202/supervisor_status.json"
+            },
+            {
+              "name": "worker",
+              "path": "reports/v3_v5_v4_subset_20261202/status.json"
+            },
+            {
+              "name": "training",
+              "path": "results/v3_v5_v4_subset_20261202/training_manifest.json"
+            },
+            {
+              "name": "verification",
+              "path": "reports/v3_v5_v4_subset_20261202/final_verification.json"
+            }
+          ]
+        }
+      }
+    }
+  }
+}

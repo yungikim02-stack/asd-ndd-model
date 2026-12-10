@@ -1,0 +1,203 @@
+{
+  "status": "reference_only_not_execution_protocol",
+  "canonical_protocol": "/workspace/asd-ndd-model/GNN_pilot/P2/configs/p2_full_followup_20261112.json",
+  "canonical_file_sha256": "b8be3a1d37d6d6c0301dbe517a391c4d9715c6f243fc6e06986448b4f7629e4a",
+  "frozen_protocol_core_sha256": "ec6b1cec1781ac8452be8b41f6b18a460bf6562002fb7a57c7771747654ef926",
+  "protocol_revision": "1.1",
+  "statistical_families": {
+    "target_nb_primary": {
+      "null": "condition_log2_fold_change_equals_zero",
+      "test": "two_sided_negative_binomial_Wald",
+      "normalization": "DESeq2_poscounts_size_factors",
+      "minimum_cells_per_pseudobulk": 20,
+      "minimum_groups_per_condition": 3,
+      "prefilter_min_count": 10,
+      "prefilter_min_samples": 3,
+      "independent_filtering": false,
+      "low_count_or_nonestimable": "p_NA_with_reason; use_1_only_inside_planned_family_correction",
+      "target_genes": {
+        "velmeshev": [
+          "CHD8",
+          "SHANK3",
+          "SYNGAP1",
+          "ARID1B"
+        ],
+        "perez": [
+          "UBE3A",
+          "GABRB3",
+          "GABRA5",
+          "GABRG3"
+        ]
+      },
+      "primary_contexts": {
+        "velmeshev": [
+          "ACC",
+          "PFC"
+        ],
+        "perez": [
+          "50",
+          "100",
+          "150"
+        ]
+      },
+      "minimum_residual_df": 3,
+      "donor_or_line_is_sample_not_cell": true,
+      "design": "condition",
+      "planned_hypotheses": {
+        "velmeshev": 136,
+        "perez": 132
+      }
+    },
+    "target_nb_adjusted_secondary": {
+      "null": "condition_log2_fold_change_equals_zero",
+      "test": "two_sided_negative_binomial_Wald",
+      "normalization": "DESeq2_poscounts_size_factors",
+      "minimum_cells_per_pseudobulk": 20,
+      "minimum_groups_per_condition": 3,
+      "prefilter_min_count": 10,
+      "prefilter_min_samples": 3,
+      "independent_filtering": false,
+      "low_count_or_nonestimable": "p_NA_with_reason; use_1_only_inside_planned_family_correction",
+      "target_genes": {
+        "velmeshev": [
+          "CHD8",
+          "SHANK3",
+          "SYNGAP1",
+          "ARID1B"
+        ],
+        "perez": [
+          "UBE3A",
+          "GABRB3",
+          "GABRA5",
+          "GABRG3"
+        ]
+      },
+      "primary_contexts": {
+        "velmeshev": [
+          "ACC",
+          "PFC"
+        ],
+        "perez": [
+          "50",
+          "100",
+          "150"
+        ]
+      },
+      "minimum_residual_df": 3,
+      "donor_or_line_is_sample_not_cell": true,
+      "design": {
+        "velmeshev": [
+          "age",
+          "sex",
+          "pmi_hours",
+          "rin",
+          "batch_capture",
+          "batch_sequencing",
+          "condition"
+        ],
+        "perez": [
+          "sex",
+          "batch_capture",
+          "batch_sequencing",
+          "condition"
+        ]
+      },
+      "constant_terms": "omit_only_zero_variance_with_audit",
+      "other_rank_deficiency_or_missing_covariates": "not_estimable_do_not_adapt_design_to_pvalues",
+      "planned_hypotheses": {
+        "velmeshev": 136,
+        "perez": 132
+      }
+    },
+    "heldout_macro_AUROC_primary": {
+      "models": [
+        "scnet",
+        "scgnn",
+        "scgae",
+        "cgc",
+        "gcn",
+        "mlp",
+        "pca50"
+      ],
+      "contexts": {
+        "velmeshev": [
+          "all",
+          "ACC",
+          "PFC"
+        ],
+        "perez": [
+          "all",
+          "50",
+          "100",
+          "150"
+        ]
+      },
+      "planned_hypotheses": {
+        "velmeshev": 21,
+        "perez": 28
+      },
+      "null": "all_evaluable_heldout_folds_have_no_label_prediction_association_conditional_on_training_and_selection",
+      "alternative": "at_least_one_heldout_fold_association_NOT_a_global_mean_cross_validation_null",
+      "fold_statistic": "mean_seed_then_equal_fixed_supported_cell_type_AUROC",
+      "permutation_unit": "entire_donor_or_line_label_all_cells_contexts_together",
+      "hold_fixed": "all_outside_current_fold_labels; fixed_encoder_and_train_only_probe_predictions_from_current_fold_only",
+      "enumeration": "all_current_fold_binary_label_assignments_with_observed_case_count_including_observed_assignment",
+      "selection_conditioning": "recreate_original_split_generator_or_pair_selection_AND_entire_label_dependent_training_and_context_type_eligibility_signature",
+      "Velmeshev_split_generator": "KFold_3_shuffle_seed20261105_sorted_donor_ids_without_y",
+      "Perez_split_generator": "historical_condition_based_nine_leave_one_line_per_class_out; condition_on_complete_observed_pair_membership",
+      "exact_pvalue": "count(legal_statistics>=observed)/count(legal_statistics)",
+      "singleton_legal_null": "p_equals_1",
+      "unreconstructible_selection": "p_NA_not_an_approximate_formal_p",
+      "fold_combination": "min(1,number_of_planned_folds*min(fold_p)); missing_fold_p_enters_1"
+    },
+    "heldout_type_AUROC_secondary": {
+      "models": [
+        "scnet",
+        "scgnn",
+        "scgae",
+        "cgc",
+        "gcn",
+        "mlp",
+        "pca50"
+      ],
+      "contexts": {
+        "velmeshev": [
+          "all",
+          "ACC",
+          "PFC"
+        ],
+        "perez": [
+          "all",
+          "50",
+          "100",
+          "150"
+        ]
+      },
+      "planned_hypotheses": {
+        "velmeshev": 357,
+        "perez": 308
+      },
+      "fold_statistic": "mean_training_seed_AUROC_for_fixed_cell_type",
+      "same_conditional_permutation_as": "heldout_macro_AUROC_primary",
+      "unsupported_types_or_contexts": "reported_p_q_NA; contribute_1_inside_planned_family_correction"
+    }
+  },
+  "multiple_testing": {
+    "alpha": 0.05,
+    "primary_requested": "BH",
+    "arbitrary_dependence_sensitivity": "BY",
+    "separate_by": [
+      "dataset",
+      "prespecified_hypothesis_family"
+    ],
+    "nonestimable": "raw_p_and_reported_q_NA; null_placeholder_1_for_fixed_planned_family_size",
+    "selection_or_ranking_after_results": "prohibited"
+  },
+  "references": [
+    "https://bioconductor.org/packages/release/bioc/vignettes/DESeq2/inst/doc/DESeq2.html",
+    "https://github.com/owkin/PyDESeq2/blob/v0.5.2/pydeseq2/dds.py",
+    "https://www.jmlr.org/papers/v11/ojala10a.html",
+    "https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.false_discovery_control.html",
+    "https://arxiv.org/abs/1603.05766"
+  ]
+}

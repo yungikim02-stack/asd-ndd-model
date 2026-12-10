@@ -1,0 +1,89 @@
+project: asd_ndd_disease_shift_pilot
+seed: 20261105
+dataset:
+  status: author_original_counts
+  study: Velmeshev2019_original
+  accession: PRJNA434002
+  publication_doi: 10.1126/science.aav8130
+  source_url: https://cells.ucsc.edu/autism/rawMatrix.zip
+  raw_archive: Common/data/raw/Velmeshev2019/rawMatrix.zip
+  counts_directory: Common/data/raw/Velmeshev2019/rawMatrix
+  annotation_tsv: Common/data/raw/Velmeshev2019/rawMatrix/meta.txt
+  benchmark_h5ad: Common/data/processed/velmeshev2019_original_counts.h5ad
+  counts_layer: counts
+  gene_id: ensembl_id
+  gene_symbol: gene_symbol
+  # The previous lab-reprocessed subset is a reference only, not pilot input.
+  reference_brainatlas_directory: Common/data/reference/Velmeshev2019_BrainAtlas_QC
+  obs:
+    donor: donor_id
+    condition: condition
+    cell_type: cell_type
+    batch: batch
+    region: brain_region
+    age: age
+    sex: sex
+  conditions: [control, ASD]
+preprocessing:
+  raw_counts_required: true
+  retain_raw_counts: true
+  preserve_author_cell_set: true
+  preserve_author_feature_rows: true
+  additional_cell_filtering: false
+  additional_gene_filtering: false
+  # Do not finalize QC cutoffs before reviewing snRNA-seq QC distributions.
+  min_genes: null
+  max_genes: null
+  max_pct_counts_mt: null
+  baseline_normalize_target: 10000
+  baseline_hvg_n: 2000
+evaluation:
+  statistical_unit: donor
+  split_unit: donor
+  within_cell_type: true
+  min_cells_per_donor_cell_type: 20
+  min_donors_per_condition: 5
+  classifier: logistic_regression
+  scaling_fit: training_donors_only
+  primary_metrics: [donor_balanced_accuracy, donor_AUROC]
+  selection: donor_generalization_and_confounder_robustness
+  cross_model_raw_distance_ranking: false
+  donor_bootstrap_repeats: 1000
+  donor_label_permutations: 1000
+  confounders: [batch, brain_region, age, sex]
+models:
+  scELMo:
+    track: frozen_gene_representation
+    environment: analysis
+    asset: LLM_pilot/assets/scELMo/ensem_emb_gpt3.5all_new.pickle
+    variant: GPT3.5_gene_summary
+    pooling: wa
+    disease_label_in_representation: false
+  GenePT:
+    track: frozen_gene_representation
+    environment: analysis
+    variant: GenePT_w
+    asset: LLM_pilot/assets/GenePT/official/GenePT_gene_embedding_ada_text.pickle
+    disease_label_in_representation: false
+  LangCell:
+    track: pretrained_representation
+    environment: models
+    checkpoint: LLM_pilot/assets/LangCell/ckpt
+    text_tokenizer: LLM_pilot/assets/LangCell/tokenizer
+    output: projected_CLS_256
+    disease_label_in_inference: false
+    pretraining_overlap: unresolved_scLibrary_disease_annotations
+  biolord:
+    track: dataset_specific_training
+    environment: models
+    disease_as_known_attribute: false
+    categorical_attributes: null
+    evaluated_latent_component: null
+    # biolord unknown latents are per-cell parameters: held-out cells require
+    # an explicit inference protocol, not a conventional frozen encoder call.
+    held_out_donor_protocol: unresolved
+runtime:
+  threads: 4
+  default_device: cpu
+  cuda_automatic_training: false
+  gpu_min_free_gib_before_training: 12

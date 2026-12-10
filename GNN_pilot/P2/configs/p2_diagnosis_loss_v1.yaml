@@ -1,0 +1,57 @@
+pipeline: P2
+status: complete
+configuration_provenance:
+  previous_snapshot: Common/provenance/p2_public_cli_scaled_dispatch_20261111/before
+  previous_config_sha256: 936e18958e33bcb74219b04b9f1caad8dd729c3c0eec6802979174c12732793a
+  previous_public_cli_sha256: 2e08c30e596b037e57ebbae75bbd0c7232db9c32cc7a955e018c1355a071ba4e
+  public_cli_scgae_dispatch: spektral_equations_torch_scaled_v2
+  historical_run_manifests_preserved: true
+datasets:
+  velmeshev: Common/data/metadata/gnn_benchmark_v1/velmeshev
+  perez: Common/data/metadata/gnn_benchmark_v1/perez
+models: [scnet, scgnn, scgae, cgc]
+baselines: [gcn, mlp]
+learning_seeds: [20261111, 20261112, 20261113]
+updates: 3000
+scope: full_cohort_expression_transductive_diagnosis_label_holdout
+gene_selection: label_free_HVG_variance_with_eight_predeclared_C4_targets_reserved
+cell_context: PCA_first_component_sorted_256_with_unique_tail_fillers_not_scored
+model_config:
+  context_size: 256
+  loss_bag_size: 8
+  learning_rate: 0.0001
+  weight_decay: 0.0001
+  hidden_dim: 128
+  latent_dim: 32
+  dropout: 0.2
+  scnet_layers: 2
+  scgnn_heads: 2
+  scgnn_gat_hidden: 32
+  scgae_hidden: 64
+  scgae_decoder: [64, 128, 256]
+  scgae_scale: true
+  cgc_hidden: 64
+  cgc_heads: 4
+  cgc_ffn: 128
+  cgc_transformer_layers: 2
+  cgc_gnn_layers: 3
+  cgc_gene_cap: 128
+  cgc_batch_size: 32
+scgae_preprocessing:
+  encoder_backend: spektral_equations_torch_scaled_v2
+  preprocessing_backend: scgae_global_zscore_v1
+  input: raw_logCP10K_execution_panel_512
+  fit_scope: all_real_full_cohort_cells_label_free_transductive
+  statistics_precision: float64
+  ddof: 1
+  zero_std_replacement: 1
+  clipping: null
+  statistics_frozen_for_inference_and_perturbations: true
+  statistics_persistence: checkpoint_buffers_and_scaling_stats_npz_with_manifest_sha256
+loss:
+  diagnosis: equal_type_class_balanced_donor_BCEWithLogits
+  ranking: all_within_type_training_disease_control_donor_pairs
+  margin: 1
+  ranking_weight: 1
+  native_auxiliary_losses: false
+output: GNN_pilot/P2/results/benchmarks/p2_diagnosis_loss_v1

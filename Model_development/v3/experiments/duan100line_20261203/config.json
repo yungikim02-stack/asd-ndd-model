@@ -1,0 +1,92 @@
+{
+  "schema_version": 1,
+  "experiment": "duan100line_v3_20261203",
+  "model_version": "v3",
+  "task": "SCZ_vs_Control_all_0h_1h_6h",
+  "source_host": "input-server",
+  "source_h5ad": "/inputs/ipsc/LiangDuan_100line_RNA_integrated_labeled.h5ad",
+  "source_expected_cells": 651012,
+  "source_expected_genes": 36601,
+  "source_singlet_status": "upstream_doublet_removal_unknown",
+  "input_mode": "raw_RNA_counts_log1p_CP10K_full_library_source_genes",
+  "scvi_correction": false,
+  "E1_retrained": false,
+  "E1_source": "Model_development/v3/results/no_gnn_prior_20261201/no_gnn",
+  "E1_uses_patient_labels": false,
+  "E1_uses_patient_expression": false,
+  "E1_frozen": true,
+  "class_to_index": {
+    "Control": 0,
+    "SCZ": 1
+  },
+  "conditions": [
+    "0h",
+    "1h",
+    "6h"
+  ],
+  "mode": "same_time",
+  "contrastive_modes": [
+    "same_time"
+  ],
+  "split_seed": 20261203,
+  "split_ratios": [
+    0.7,
+    0.2,
+    0.1
+  ],
+  "split_unit": "connected donor/co-culture component",
+  "minimum_train_groups": 3,
+  "minimum_validation_groups": 1,
+  "minimum_test_groups": 1,
+  "minimum_donors_per_class_per_split": 2,
+  "supervised_original_cell_types": [
+    "GABA",
+    "NEFM+ glut",
+    "NEFM- glut"
+  ],
+  "readout_only_original_cell_types": [
+    "glut?",
+    "unidentified"
+  ],
+  "all_cells_retained_for_embedding": true,
+  "seeds": [
+    20261203,
+    20261204,
+    20261205
+  ],
+  "primary_seed": 20261203,
+  "max_updates": 2580,
+  "validation_every": 258,
+  "stop_early": false,
+  "selection": "lowest full-validation macro donor/class CE; never test",
+  "learning_rate": 0.0001,
+  "weight_decay": 0.01,
+  "contrastive_weight": 0.1,
+  "temperature": 0.1,
+  "cells_per_bag": 32,
+  "classification_min_cells": 3,
+  "contrastive_min_cells": 20,
+  "donors_per_class": 2,
+  "standardizer_minimum_std": 0.001,
+  "require_valid_contrastive_learning": true,
+  "physical_gpu": 0,
+  "physical_gpu_uuid": "GPU-00000000-0000-4000-8000-000000000001",
+  "allowed_existing_gpu_processes": [
+    3005346
+  ],
+  "gpu_memory_fraction": 0.2,
+  "torch_threads": 4,
+  "export_all_seed_embeddings": true,
+  "probe_C": 1.0,
+  "probe_max_iter": 2000,
+  "bootstrap_replicates": 999,
+  "bootstrap_unit": "co-culture connected component",
+  "knn_k": 30,
+  "knn_query_max_cells": 3000,
+  "knn_reference_max_cells": 12000,
+  "umap_max_cells": 10000,
+  "remote_python": "/usr/bin/python3",
+  "local_python": "/workspace/asd-ndd-model/.envs/gnn/bin/python",
+  "remote_root": "/workspace/asd-ndd-model/Model_development/v3/experiments/duan100line_20261203",
+  "local_root": "/workspace/asd-ndd-model/Model_development/v3/experiments/duan100line_20261203"
+}

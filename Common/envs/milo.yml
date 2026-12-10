@@ -1,0 +1,12 @@
+name: asd-ndd-milo
+channels:
+  - conda-forge
+  - bioconda
+dependencies:
+  - r-base=4.4
+  - bioconductor-milor=2.2.0
+  - bioconductor-edger=4.4.0
+  - r-jsonlite
+  - r-igraph
+  - r-matrix
+  - r-statmod

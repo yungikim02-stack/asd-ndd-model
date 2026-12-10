@@ -1,0 +1,64 @@
+version: disease_signal_v1
+seed: 20261109
+storage: /inputs/research-storage/disease_signal_v1_20261109
+models: [genept, scelmo, langcell, pca, biolord]
+min_cells: 20
+permutations: 999
+threads: 4
+neighborhood:
+  reference_cells_per_group_type_context: 4
+  query_cells_per_group_type_context: 1
+  ks: [10, 30, 50]
+  primary_k: 30
+  diagnosis_primary_k: 10
+  metric: cosine
+  interpretation: balanced_reference_panel_not_full_cohort_knn
+pca:
+  hvg: 2000
+  components: 50
+  training_cells_per_group_type_context: 12
+  training_sampling: diagnosis_blind_group_type_context_balance
+  fit_scope: training_groups_only
+perturbation:
+  scope: small_input_sensitivity_not_biological_response_prediction
+  cells_per_control_group_type: 1
+  matched_sets: 100
+  matching_population: training_control_groups_only
+  single_controls_per_gene: 5
+  neighbor_k: 5
+  primary_normalization: original_cell_library_size_fixed
+  normalization_sensitivity: recompute_cell_library_size
+  velmeshev:
+    genes: [CHD8, SHANK3, SYNGAP1, ARID1B]
+    factors: [0.5, 0.25]
+    rationale: SFARI_1S_with_loss_of_function_evidence_not_all_SFARI_genes
+  perez:
+    genes: [UBE3A, GABRB3, GABRA5, GABRG3]
+    factors: [1.5, 2.0]
+    rationale: canonical_15q_critical_region_candidates_not_verified_line_specific_CNV
+  exclude_unverified_extended_region: [CYFIP1]
+text_control:
+  require_original_descriptions: true
+  require_same_embedding_model_for_full_and_redacted: true
+  no_cross_embedding_model_comparison: true
+  skip_with_explicit_reason_if_not_reproducible: true
+full_umap: false
+datasets:
+  velmeshev:
+    input: Common/data/processed/velmeshev2019_singlets.h5ad
+    prefix: velmeshev_singlets
+    context: brain_region
+    primary_context: PFC
+    primary_types: [L2/3, L4, L5/6]
+    disease: ASD
+    min_groups: 5
+    unit: donor
+  perez:
+    input: Common/data/processed/perez2025_organoid_singlets.h5ad
+    prefix: perez_singlets
+    context: days_in_vitro
+    primary_context: '150'
+    primary_types: [L2-3, L4, L5-6]
+    disease: Dup15q
+    min_groups: 3
+    unit: iPSC_line_not_verified_person

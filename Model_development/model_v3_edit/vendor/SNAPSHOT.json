@@ -1,0 +1,125 @@
+{
+  "purpose": "Independent editable copy; original v0/v1/v3 code is never imported or modified",
+  "files": [
+    {
+      "source": "/workspace/asd-ndd-model/Model_development/v0/src/text_encoder_ablation/__init__.py",
+      "snapshot": "vendor/v0/src/text_encoder_ablation/__init__.py",
+      "sha256": "c7b850f486ff14b368855c3d520e32ea147de841bd350c00653676c255b95a4e"
+    },
+    {
+      "source": "/workspace/asd-ndd-model/Model_development/v0/src/text_encoder_ablation/word2vec_features.py",
+      "snapshot": "vendor/v0/src/text_encoder_ablation/word2vec_features.py",
+      "sha256": "b17ac1991d764d53d89ba19a3fb3f3f4bc24fc12b663358a90a0d20b44b92dde"
+    },
+    {
+      "source": "/workspace/asd-ndd-model/Model_development/v0/src/text_encoder_ablation/langcell_features.py",
+      "snapshot": "vendor/v0/src/text_encoder_ablation/langcell_features.py",
+      "sha256": "ceabc06d9390419a57cca1b9f224399fadac2d5329cb6e9045002d4dadffe563"
+    },
+    {
+      "source": "/workspace/asd-ndd-model/Model_development/v0/src/biobert_graph_contrastive/__init__.py",
+      "snapshot": "vendor/v0/src/biobert_graph_contrastive/__init__.py",
+      "sha256": "942bde76d590aa892b495318d13ec31a09f8e8458c5f11dff4f81979e17af245"
+    },
+    {
+      "source": "/workspace/asd-ndd-model/Model_development/v0/src/biobert_graph_contrastive/priors.py",
+      "snapshot": "vendor/v0/src/biobert_graph_contrastive/priors.py",
+      "sha256": "1f2a71b6bdbf276d8479ab87bfe26509f27094abdcf554aabf0275fbca452c1e"
+    },
+    {
+      "source": "/workspace/asd-ndd-model/Model_development/v0/src/biobert_graph_contrastive/pipeline.py",
+      "snapshot": "vendor/v0/src/biobert_graph_contrastive/pipeline.py",
+      "sha256": "53da98d98ac48dfd12415e352fc87ed5340059db03caa33dac1c5d739e97d181"
+    },
+    {
+      "source": "/workspace/asd-ndd-model/Model_development/v0/src/biobert_graph_contrastive/objectives.py",
+      "snapshot": "vendor/v0/src/biobert_graph_contrastive/objectives.py",
+      "sha256": "0975b71abd0ecc8026616368e774a22131bf419d221fa64c2968a369f4cc0b06"
+    },
+    {
+      "source": "/workspace/asd-ndd-model/Model_development/v0/src/biobert_graph_contrastive/data.py",
+      "snapshot": "vendor/v0/src/biobert_graph_contrastive/data.py",
+      "sha256": "f738c7e51c5d2348df6193027c5b74fd21012a2d1f07eead5a382126b802a88d"
+    },
+    {
+      "source": "/workspace/asd-ndd-model/Model_development/v0/src/biobert_graph_contrastive/graph.py",
+      "snapshot": "vendor/v0/src/biobert_graph_contrastive/graph.py",
+      "sha256": "c22984d1ff31d31e20333f4a4a6b0b86a72aeef91f7bb9a513635ae527767d50"
+    },
+    {
+      "source": "/workspace/asd-ndd-model/Model_development/v0/src/biobert_graph_contrastive/model.py",
+      "snapshot": "vendor/v0/src/biobert_graph_contrastive/model.py",
+      "sha256": "5aaee8fb25c525f8e6f0fa1f15fd2e8413b968b9164f3dc73b69a4ba3706052c"
+    },
+    {
+      "source": "/workspace/asd-ndd-model/Model_development/v0/src/biobert_graph_contrastive/smoke.py",
+      "snapshot": "vendor/v0/src/biobert_graph_contrastive/smoke.py",
+      "sha256": "2f5ef79d72bb56cd5f217fa60986f105507276a1c18f1afffc3b86625b4391c9"
+    },
+    {
+      "source": "/workspace/asd-ndd-model/Model_development/v0/src/all_brain_model/__init__.py",
+      "snapshot": "vendor/v0/src/all_brain_model/__init__.py",
+      "sha256": "c48b7961edcdbe8b2ee8bf572fc72bb07726999c4bc3e79535500da11a17814b"
+    },
+    {
+      "source": "/workspace/asd-ndd-model/Model_development/v0/src/all_brain_model/model.py",
+      "snapshot": "vendor/v0/src/all_brain_model/model.py",
+      "sha256": "4f90588963aeae3169fe04f468f1034996e19a9e56f720f1a2b57a882a979872"
+    },
+    {
+      "source": "/workspace/asd-ndd-model/Model_development/v1/src/sysvi_prior/__init__.py",
+      "snapshot": "vendor/v1/src/sysvi_prior/__init__.py",
+      "sha256": "bf01a50799fba6b6c9e05981288614db43de740a90a07d923ee40f55722033d6"
+    },
+    {
+      "source": "/workspace/asd-ndd-model/Model_development/v1/src/sysvi_prior/model.py",
+      "snapshot": "vendor/v1/src/sysvi_prior/model.py",
+      "sha256": "1c641788b631739c94ba3f3cdaad9999cf16cc9814a1a5db0d686592178507b9"
+    },
+    {
+      "source": "/workspace/asd-ndd-model/Model_development/v1/src/disease_prior/__init__.py",
+      "snapshot": "vendor/v1/src/disease_prior/__init__.py",
+      "sha256": "21abcad6ed1779181f78adee74ffa08670b072e0bd32104d82518eeb1c435709"
+    },
+    {
+      "source": "/workspace/asd-ndd-model/Model_development/v1/src/disease_prior/objectives.py",
+      "snapshot": "vendor/v1/src/disease_prior/objectives.py",
+      "sha256": "c2f8dfaaa46f6adf3444f779444a782e23dab1b4fb15b3f57a9f65db3e3c75ed"
+    },
+    {
+      "source": "/workspace/asd-ndd-model/Model_development/v1/src/disease_prior/model.py",
+      "snapshot": "vendor/v1/src/disease_prior/model.py",
+      "sha256": "fc76f2e110650b8428689fac25d7df953b8113fc596a1443ce7c0fc41765fea5"
+    },
+    {
+      "source": "/workspace/asd-ndd-model/Model_development/v3/src/no_gnn_prior/__init__.py",
+      "snapshot": "vendor/v3/src/no_gnn_prior/__init__.py",
+      "sha256": "771e1d824f3900d9333b5d65bba75759b2edb217a95c5f3f34efe26e2a1b5be5"
+    },
+    {
+      "source": "/workspace/asd-ndd-model/Model_development/v3/src/no_gnn_prior/model.py",
+      "snapshot": "vendor/v3/src/no_gnn_prior/model.py",
+      "sha256": "123104666fef1c195eb65cd50d0afd00662780fa8163ebed72012249ebc46c9a"
+    },
+    {
+      "source": "/workspace/asd-ndd-model/Model_development/v0/scripts/train_model.py",
+      "snapshot": "vendor/v0/scripts/train_model.py",
+      "sha256": "e7c8a8193f4e2ab0ce337de462c823d4c1d9183285d0fe84dde4d185f0a43a86"
+    },
+    {
+      "source": "/workspace/asd-ndd-model/Model_development/v0/scripts/data_preparation.py",
+      "snapshot": "vendor/v0/scripts/data_preparation.py",
+      "sha256": "120bc0c35aef75e21ab11526e1bb3b750e665248b473c943355fafc5d5711e16"
+    },
+    {
+      "source": "/workspace/asd-ndd-model/Model_development/v0/scripts/run_full_master_ablations.py",
+      "snapshot": "vendor/v0/scripts/run_full_master_ablations.py",
+      "sha256": "fcc6c9439cd2fa3d25cc0046de19f120ddf1e04fcc70413a043945b2d0ad69ca"
+    },
+    {
+      "source": "/workspace/asd-ndd-model/Model_development/v0/scripts/gpu0_lease.py",
+      "snapshot": "vendor/v0/scripts/gpu0_lease.py",
+      "sha256": "a5300361fdf9c29289473f786869dc3cf0a1a202438bcf3531c419b0ea95bed7"
+    }
+  ]
+}

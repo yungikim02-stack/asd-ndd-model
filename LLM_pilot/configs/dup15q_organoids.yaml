@@ -1,0 +1,50 @@
+# Documentation/configuration record. Current CLIs do not auto-load YAML.
+project: dup15q_organoid_input_preparation
+seed: 20261105
+dataset:
+  study: Perez_Dup15q_Organoids
+  accession: PRJNA1017130
+  publication_doi: 10.1038/s41467-025-61184-4
+  source_url: https://cells.ucsc.edu/dup15q-cortex-organoids/organoids/
+  raw_directory: Common/data/raw/Perez_Dup15q_Organoids
+  benchmark_h5ad: Common/data/processed/dup15q_cortical_organoids_counts.h5ad
+  counts_layer: counts
+  gene_symbol: gene_symbol
+  derived_gene_id: ensembl_id
+  derived_gene_id_mapping: exact_bundled_LangCell_Geneformer_gene_name_id_dict
+  obs:
+    donor: donor_id  # Compatibility alias for cell_line_id; person IDs not independently verified.
+    split_group: cell_line_id
+    condition: condition
+    cell_type: cell_type
+    culture_day: days_in_vitro
+    batch: batch
+    sex: sex
+  conditions: [control, Dup15q]
+  culture_days: [50, 100, 150]
+  lines_per_condition: 3
+  line_day_samples: 18
+preprocessing:
+  raw_counts_required: true
+  retain_raw_counts: true
+  preserve_author_cell_set: true
+  preserve_author_feature_rows: true
+  additional_cell_filtering: false
+  additional_gene_filtering: false
+  normalize_during_preparation: false
+evaluation:
+  scope: exploratory_line_generalization_only
+  split_unit: cell_line_id
+  person_to_line_mapping_verified: false
+  folds: 3
+  folds_file: Common/reports/data/dup15q_organoids_validation.donor_folds.tsv
+  min_cells_per_line_cell_type: 20
+  # Existing benchmark default stays 5. This relaxation is explicit and exploratory.
+  min_lines_per_condition_exploratory: 3
+  control_label: control
+  disease_label: Dup15q
+  covariates: [days_in_vitro, sex, source, reprograming, batch_capture, batch_sequencing]
+  numeric_covariates: [days_in_vitro]
+  donor_age_available: false
+  isogenic_pairing_verified: false
+  automatic_model_training: false

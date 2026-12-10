@@ -1,0 +1,18 @@
+{
+  "primary_selection": "maximum validation donor ASD-Control macro AUROC across all 3 fixed cell types",
+  "comparator_selection": "minimum validation masked RNA reconstruction MSE",
+  "same_training_trajectory": true,
+  "epochs": 8,
+  "seed": 0,
+  "training_loss": "masked RNA MSE + celltype CE + DG_CL",
+  "diagnosis_loss_added": false,
+  "clinical_axis": "donor-balanced ASD-Control centroid contrast fit on train donors only",
+  "min_cells_per_donor_celltype": 10,
+  "min_donors_per_class": 2,
+  "selection_ties": "earliest epoch",
+  "early_stopping": false,
+  "selection_evaluations": 8,
+  "test_evaluation": "only both prespecified fixed selections after all 8 epochs; no reselection",
+  "preserved_sources": "/workspace/asd-ndd-model/Model_development/HJL_edit/v0",
+  "gpu": "GPU0 UUID e0c665bf; memory fraction 0.3; existing tasks preserved"
+}

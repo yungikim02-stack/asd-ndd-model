@@ -1,0 +1,5 @@
+candidate	baseline	seed	metric	bootstrap_replicates	datasets	n_donors	estimand	difference	ci_lower_95	ci_upper_95	valid_replicates
+v1	v0	20261203	within_dataset_asd_vs_control_auroc	999	['velmeshev2019', 'wamsley2024']	19	candidate - baseline mean source-specific ASD/Control AUROC; paired diagnosis-stratified donor blocks	-0.08333333333333326	-0.2697916666666667	0.05607142857142849	948
+v2	v0	20261203	within_dataset_asd_vs_control_auroc	999	['velmeshev2019', 'wamsley2024']	19	candidate - baseline mean source-specific ASD/Control AUROC; paired diagnosis-stratified donor blocks	0.03888888888888897	-0.1428571428571429	0.2741964285714285	948
+v3	v0	20261203	within_dataset_asd_vs_control_auroc	999	['velmeshev2019', 'wamsley2024']	19	candidate - baseline mean source-specific ASD/Control AUROC; paired diagnosis-stratified donor blocks	0.13888888888888895	-0.2261904761904762	0.5360416666666661	948
+v4	v0	20261203	within_dataset_asd_vs_control_auroc	999	['velmeshev2019', 'wamsley2024']	19	candidate - baseline mean source-specific ASD/Control AUROC; paired diagnosis-stratified donor blocks	-0.016666666666666607	-0.13011904761904766	0.07258928571428551	948

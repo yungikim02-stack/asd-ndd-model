@@ -1,0 +1,47 @@
+schema_version: 1
+decision_date_KST: '2026-11-26'
+status: initial_training_and_evaluation_complete_performance_insufficient
+confirmed_by_user:
+  graph_edges: curated_gene_gene_relations
+  graph_node_features: BioBERT_encoded_gene_descriptions
+  biobert_training: frozen
+  first_encoder: GNN
+  first_encoder_training: pretrain_without_diagnosis_then_freeze
+  first_encoder_losses:
+    - masked_relation_reconstruction
+    - description_information_preservation
+  second_encoder_training_unit: donor_representative_embeddings
+  contrastive_strata: [cell_type, context]
+  contrastive_positive: same_diagnosis_different_donor
+  contrastive_candidate: different_donor_same_cell_type_and_context
+  disease_training: joint_supervised_contrastive_and_diagnosis_classification
+  classification_updates_second_encoder: true
+  diagnosis_classes: [Control, ASD, Dup15q]
+  exclude_ambiguous_donors: [D_EXAMPLE001, D_EXAMPLE002, D_EXAMPLE003]
+  donor_split_ratio: [0.7, 0.2, 0.1]
+  first_pilot_dataset: HJL_Velmeshev_Wamsley_Perez_tissue_merged
+  curated_graph_source: MAP_KG_gene_gene_relations
+  graph_gene_universe: all_30031_input_genes
+  missing_function_description: encode_gene_name_and_identifier_only
+  genes_without_edges: keep_as_isolated_nodes
+  include_contrastively_unsupported_donors_in_classification: true
+  classification_minimum_cells: 3
+  contrastive_minimum_cells: 20
+  execution_device: physical_GPU_0
+  full_BioBERT_encoding: approved
+  first_encoder_training_updates: 1000
+  second_encoder_training_updates: 2000
+  second_encoder_contrastive_loss_weight: 0.1
+  checkpoint_selection: minimum_validation_classification_loss
+  validation_interval_updates: 100
+  validation_independent_donors: 19
+  test_independent_donors: 9
+  test_used_for_model_selection: false
+pending_user_decisions: {}
+implementation_defaults_not_empirically_validated:
+  graph_hidden_dimension: 128
+  disease_embedding_dimension: 128
+  contrastive_projection_dimension: 64
+  dropout: 0.1
+  contrastive_temperature: 0.1
+  graph_message_layers: 2

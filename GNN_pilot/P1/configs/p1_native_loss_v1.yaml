@@ -1,0 +1,60 @@
+pipeline: P1
+status: complete
+datasets: [velmeshev, perez]
+models: [scnet, scgnn, scgae, cgc]
+baselines: [gcn, mlp, pca]
+seeds: [20261111, 20261112, 20261113]
+optimizer_updates: 3000
+feature_genes: 512
+feature_selection: label_free_HVG_variance_with_eight_predeclared_C4_targets_reserved
+context_cells: 256
+fitting_scope: full_primary_cohort_label_free_transductive
+readout: final_checkpoint_eval_mode_complete_primary_cohort
+data_root: Common/data/metadata/gnn_benchmark_v1
+result_root: GNN_pilot/P1/results/benchmarks/p1_native_loss_v1
+initialization: random_no_pretrained_checkpoint
+native_loss_preservation: true
+published_training_schedule_reproduction: false
+resource_adaptation: reduced_hidden_width_fixed_cell_contexts_fixed_update_budget
+scgnn_LTMG: official_default_zero_TRS_not_fitted
+scgnn_cycles: 2
+scgae_preprocessing_backend: scgae_global_zscore_v1
+scgae_scaling:
+  fit_scope: full_primary_cohort_label_free
+  mean_variance_precision: float64
+  standard_deviation_ddof: 1
+  zero_std_replacement: 1
+  application: two_float32_rounds_subtract_then_divide_no_clipping
+cgc_optimizer_backend: cgc_official_optimizer_v1
+cgc_masking_recipe: independent_Bernoulli_p0_4_gene_positions_CLS_unmasked
+cgc_optimizer:
+  source: Uni-Core_0.0.1_and_official_cellClus_preset
+  algorithm: native_nonfused_FP32_Adam_equations
+  base_lr: 0.0001
+  betas: [0.9, 0.999]
+  eps: 0.00000001
+  weight_decay: 0
+  global_gradient_clip: 1.0
+  warmup_updates: 500
+  decay_ratio: 0.95
+  decay_steps: 300
+  stair_decay: true
+  stair_exponent: floor_total_completed_updates_div_300_after_warmup
+  initial_lr: 0
+  scheduler_order: initialize_at_zero_then_optimizer_step_then_scheduler_incremented_count
+  total_optimizer_calls: 3000
+  nonzero_lr_calls: 2999
+scgnn_declared_adaptations:
+  input: shared_logCP10K_rather_than_native_raw_log1p
+  graph_regularizer: intended_sparse_row_mean_not_upstream_numpy_matrix_multiplication
+  clustering_controller: recompute_Louvain_k_each_cycle_cap30_before_KMeans_no_k_float_EWMA
+  exact_upstream_numerical_reproduction_claimed: false
+public_entrypoint_dispatch:
+  scgae: scripts/train_scgae_scaled.py
+  cgc: scripts/train_cgc_native_optimizer.py
+  remaining_models: unchanged_gnn_p1_training_main
+scgnn_updates:
+  initial_feature: 500
+  initial_graph: 500
+  cycle_1: {cluster_total: 500, feature: 250, graph: 250}
+  cycle_2: {cluster_total: 500, feature: 250, graph: 250}

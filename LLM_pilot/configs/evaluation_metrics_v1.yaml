@@ -1,0 +1,54 @@
+version: singlets_metrics_v1
+seed: 20261109
+models: [genept, scelmo, langcell, biolord, pca]
+min_cells: 20
+permutations: 1000
+bootstrap: 1000
+knn:
+  reference_cap_per_group_type_context: 80
+  query_cap_per_group_type_context: 12
+  ks: [10, 30, 50]
+  metric: cosine
+  exclude_same_group: true
+batch_asw:
+  cap_per_group_type_context: 40
+  keys: [batch_capture, batch_sequencing]
+  metric: euclidean
+distribution:
+  cap_per_group_type_context: 96
+  projections: 64
+  metric: euclidean
+  scale: label_free_group_balanced_pooled_rms
+  rbf_bandwidth_multipliers: [0.5, 1.0, 2.0]
+  permutation_blocks: whole_donor_or_line
+  bh_family: dataset_all_models_contexts_types_energy_primary_other_distances_secondary
+milo:
+  rscript: /inputs/research-storage/metrics_20261109/envs/milo/bin/Rscript
+  k: 30
+  prop: 0.05
+  ntrees: 20
+  search_mult: 10
+  refinement_scheme: graph
+  distance_backend: stats_dist_equivalent_euclidean
+  fdr: 0.1
+  primary_design: condition
+  sensitivity_design: batch_capture_plus_condition_if_estimable
+datasets:
+  velmeshev:
+    input: Common/data/processed/velmeshev2019_singlets.h5ad
+    prefix: velmeshev_singlets
+    context_key: brain_region
+    primary_context: PFC
+    primary_types: [L2/3, L4, L5/6]
+    disease: ASD
+    min_groups: 5
+    independent_unit: donor
+  perez:
+    input: Common/data/processed/perez2025_organoid_singlets.h5ad
+    prefix: perez_singlets
+    context_key: days_in_vitro
+    primary_context: '150'
+    primary_types: [L2-3, L4, L5-6]
+    disease: Dup15q
+    min_groups: 3
+    independent_unit: iPSC_line_not_verified_person

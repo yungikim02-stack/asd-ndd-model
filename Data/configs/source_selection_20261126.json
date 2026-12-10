@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "confirmed_date_KST": "2026-11-26",
+  "main_master_requires_verified_capture_library": true,
+  "unrecoverable_capture_policy": "preserve_as_reference_only_under_Data_reference",
+  "approximate_individual_file_QC_in_main_master": false,
+  "clinical_metadata_missing_policy": "retain_if_capture_verified; mark_unknown_and_task_ineligible",
+  "source_version_priority": {
+    "PsychAD_Aging": "use_MSSM_and_HBCC_primary_versions; Aging_is_duplicate",
+    "ROSMAP_UCSC": "use_full_Broad_H5AD_with_author_metadata; UCSC_is_alternative_route",
+    "BrainScope_Velmeshev": "prefer_original_full_Velmeshev_counts",
+    "BrainScope_UCLA_ASD": "prefer_Wamsley_original_capture_counts",
+    "Maitra_reprocessed_Nagy_male": "keep_original_GSE144136_male_and_GSE213982_female_only",
+    "Macnair_s2019": "prefer_original_Schirmer_counts; exclude_only_verified_s2019_alternative_rows"
+  },
+  "donor_overlap_alone_is_not_cell_duplication": true,
+  "barcode_overlap_alone_is_not_cell_duplication": true,
+  "original_files_modified": false,
+  "final_master_may_not_be_marked_complete_with_unresolved_processing": true
+}
