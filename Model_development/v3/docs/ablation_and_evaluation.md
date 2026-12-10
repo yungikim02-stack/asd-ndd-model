@@ -1,59 +1,59 @@
-# v1과 v3의 GNN 제거 비교
+# Removing GNN message passing from v1
 
-이 실험은 기존 v1 실제 연결 조건의 GNN 메시지 전달 두 층을 제거하고, 같은 질환 분류 문제에서 성능과 세포 표현이 어떻게 바뀌는지 평가한다.
+This experiment removes both GNN message-passing layers from the v1 true-edge model and measures diagnosis performance and cell representations on the same task.
 
-## 1. 바꾸는 부분
+## 1. Architectural change
 
-v1은 BioBERT 특징을 128차원으로 투영한 뒤, 각 층에서 GG 이웃과 DG 이웃의 정보를 별도 변환해 합산한다. 잔차·GELU·dropout·LayerNorm을 포함한 메시지 전달 블록이 두 개다. v3는 이 두 블록 전체를 제거하고 입력 투영의 출력으로 노드 벡터를 만든다.
+v1 projects BioBERT features to 128 dimensions. Each of two message-passing blocks transforms and aggregates GG and DG neighbors separately, then applies a residual connection, GELU, dropout, and LayerNorm. v3 removes the two blocks and uses the input projection output directly as the node vector.
 
 ```text
-v1: text → 입력 투영 → 관계별 이웃 갱신 → 관계별 이웃 갱신 → node vector
-v3: text → 입력 투영                                  → node vector
+v1: text → input projection → relation-specific neighbor update → relation-specific neighbor update → node vector
+v3: text → input projection                                                                     → node vector
 ```
 
-입력 투영은 `Linear(768,128) → LayerNorm → GELU`다. 같은 seed로 원 v1을 먼저 초기화하고 해당 모듈을 보존해, 남아 있는 파라미터의 초기값을 일치시킨다. 제거 전 레이어 수 2는 참조 설정이며, v3에서 실행되는 메시지 전달 레이어 수는 0이다.
+The input projection is `Linear(768,128) → LayerNorm → GELU`. Initialize v1 with the same seed and retain the shared module to match initialization of parameters present in both versions. The reference model uses two message-passing layers. v3 uses zero.
 
-원 v1 클래스의 특징 복원·attribute alignment·관계 대조학습·frozen prior export를 그대로 사용한다. 연결 목록은 관계 대조학습의 양성 쌍과 알려진 이웃의 false negative 제외에 계속 사용하며, v3 노드 forward에서는 adjacency로 이웃을 합산하지 않는다.
+v3 reuses v1 feature reconstruction, attribute alignment, relation contrast, and frozen-prior export. Edge lists still define positive pairs and exclude known neighbors from negative sampling. v3's node forward pass does not aggregate neighbors.
 
-## 2. 유지하는 학습 목표
+## 2. Shared training objectives
 
 ```text
-E1 = 전체 노드 text 특징 cosine 복원
-   + 0.1 × gene/disease attribute 대조학습
-   + GG 관계 대조학습
-   + DG 관계 대조학습
+E1 = cosine reconstruction of text features for all nodes
+   + 0.1 × gene/disease attribute contrastive loss
+   + GG relation contrastive loss
+   + DG relation contrastive loss
 
-E2 = class-balanced 분류 CE
+E2 = class-balanced classification CE
    + 0.1 × donor supervised contrastive loss
 ```
 
-E1에는 외부 지식만 사용한다. GG·DG 관계 설명을 반영한 query와 대응 노드 벡터를 대조하며, 개인별 RNA·진단은 사용하지 않는다. 여기서는 v1과 같은 목표를 유지하기 때문에 유전자–유전자 대조학습도 남는다.
+E1 uses external knowledge only. The model contrasts queries conditioned on GG or DG relation descriptions with the associated node vectors. Patient RNA and individual diagnoses are excluded. Gene–gene contrast remains part of the shared v1 objective.
 
-E2의 양성은 같은 세포 유형·영역에서 같은 진단을 가진 다른 donor다. 별도 `128→128→64` projection을 사용한다. 분류는 같은 donor/type/region 안의 세포 embedding 평균을 13개 질환 대표 벡터와 학습 가능한 Control 대표 벡터에 비교한다. 질환 대표 벡터 자체는 고정하고 공통 선형 투영과 temperature는 학습한다. v2의 donor→질환 prototype NCE로 바꾸지 않는다.
+E2 positives are different donors with the same diagnosis, cell type, and region. SupCon uses a separate `128→128→64` projection. Classification averages embeddings within donor/type/region and compares them against 13 disease prototypes and a learned Control prototype. The disease vectors stay frozen and a shared linear projection and temperature are learned. This is the v1 objective rather than v2's donor→disease prototype NCE.
 
-## 3. 공통 입력과 학습 범위
+## 3. Shared inputs and training
 
-- 전체 20,610,023 singlet 세포·78,414유전자와 기존 annotation·전역 행 순서를 유지한다.
-- 원 train 1,271 / validation 364 / test 185 donor 그룹·14개 진단을 유지한다.
-- 동일 BioBERT 특징·GG 183,441개·DG 8,660개·질환 설명·관계 설명을 사용한다.
-- E1은 seed 20261126에서 1,000 update, E2는 원 세 seed에서 각각 2,580 update 수행한다.
-- E2의 sampler·표준화·학습률·loss 가중치·최대 bag 32세포·full-validation 선택 정책은 v1을 유지한다.
-- 모든 train 세포가 매 epoch gradient 학습에 들어가는 방식은 아니다. 같은 bag 추출 정책에서 원 seed를 반복하며 최종 validation/test 그룹 평균은 해당 그룹의 전체 대상 세포를 사용한다.
+- Retain all 20,610,023 singlet cells and 78,414 genes, with the original annotations and global row order.
+- Retain the original 14 diagnoses and the 1,271 training, 364 validation, and 185 test donor groups.
+- Use the same BioBERT features, 183,441 GG and 8,660 DG relations, disease descriptions, and relation descriptions.
+- Run E1 for 1,000 updates with seed 20261126 and E2 for 2,580 updates per original seed.
+- Retain v1's E2 sampler, scaling, learning rate, loss weights, maximum 32 cells per bag, and full-validation selection policy.
+- Training uses the prespecified bag sampler for each seed. Final validation and test group averages include all eligible cells in each group.
 
-v1 실제 연결의 저장 결과 3개를 재사용한다. v3는 한 조건만 새로 3회 학습한다. 각 모델의 primary seed 전체 세포 embedding에서 같은 고정 세포 패널을 추출한다.
+The three saved v1 true-edge runs are reused. v3 trains one condition with three new runs. A shared fixed cell panel is sampled from each model's primary-seed full-cell embeddings.
 
-## 4. 평가와 보고서
+## 4. Evaluation and reporting
 
-주 지표는 185개 test donor 그룹에서 계산한 **14분류 macro OVR AUROC**다. BA·Macro F1·Control recall·혼동행렬·질환 대 Control 조건부 AUROC를 함께 본다. 최종 donor 확률은 donor/type/region별 확률을 같은 가중치로 평균한다.
+The primary endpoint is **14-class macro OVR AUROC** across 185 test donor groups. Additional outcomes are balanced accuracy, macro F1, Control recall, confusion matrices, and disease-versus-Control conditional AUROC. Within a donor, donor/type/region group probabilities are averaged equally.
 
-kNN은 원 16,000개 세포 패널·4,000개 query, cosine k=10·30·50과 같은 donor 이웃 제외 정책을 유지한다. 주 비교는 test query 454개 대 train reference 10,905개이며 세포 유형 안의 donor 평균, 그 다음 유형 동등 평균을 사용한다. UMAP은 모델별 독립 시각화이며 패널 간 좌표·거리를 직접 비교하지 않는다.
+kNN retains the original 16,000-cell panel, 4,000 queries, cosine k=10, 30, and 50, and exclusion of neighbors from the same donor. The primary comparison uses 454 test queries and 10,905 training reference cells. It averages donors within cell type and then weights types equally. UMAP is fitted independently for each model. Coordinates and distances are specific to each panel.
 
-세 seed 평균±표준편차와 primary seed의 paired donor 비교를 구분한다. 같은 진단별 donor 재추출을 두 모델에 적용한 1,999회 bootstrap으로 `v3−v1`의 95% 구간을 계산한다. 정답/오답 차이의 exact McNemar 검정은 비교 한 개이며 AUROC 차이의 p값이 아니다.
+The report distinguishes three-seed means ± standard deviations from the primary-seed paired donor comparison. For the 95% interval of `v3−v1`, it uses 1,999 diagnosis-stratified donor bootstrap draws shared by both models. One exact McNemar test compares correct and incorrect predictions.
 
-## 5. 해석 기준
+## 5. Interpretation
 
-GNN을 제거하면 이웃 메시지 전달 외에도 해당 블록의 파라미터·dropout·정규화가 함께 빠진다. 따라서 결과는 이 GNN 블록을 추가하는 실용적 이득을 평가하며, 파라미터 수를 완전히 맞춘 순수 그래프 효과 검정은 아니다.
+Removing the GNN blocks removes message passing along with the blocks' parameters, dropout, and normalization. The comparison estimates the effect of the full blocks under the shared protocol.
 
-새 결과를 보고 기존 test를 다시 평가하는 확장 대조실험이며, 독립적인 확인 cohort 결과는 아니다. 세 seed도 새로운 세 test cohort를 뜻하지 않는다. 출처와 진단의 연관, canonical/source donor가 실제 사람 단위에서 중복되는지 확인되지 않은 부분은 기존 한계로 남는다.
+The ablation reuses the original test split for all three seeds. Study source and diagnosis are associated, and person-level overlap between canonical and source donor identifiers remains unverified.
 
-높은 macro AUROC와 낮은 Control recall이 함께 나올 수 있으므로 정상 대조군 성능을 별도로 확인한다. v3에 GNN이 없다는 이유만으로 공식 MAP-KG를 재현했다고 설명하지 않는다. 공식의 다중모달 입력과 gated relation composition까지 동일하게 구현한 비교는 아니다.
+Macro AUROC and Control recall measure different aspects of performance, so both are reported. v3 retains relation contrast without message passing and does not reproduce MAP-KG's original multimodal inputs or gated relation composition.

@@ -1,79 +1,93 @@
-# 신경발달질환 단일세포 RNA 모델링
+# Single-Cell RNA Modeling for Autism and Neurodevelopmental Disorders
 
-사람 뇌 조직과 iPSC 유래 모델의 단일세포·단일핵 RNA 데이터를 사용해, **유전자 설명과 지식그래프가 도너 단위의 질환 구분과 세포 유형 보존에 얼마나 기여하는지** 평가했다. 공개 표현 모델과 GNN을 벤치마크한 뒤 지식 prior와 발현을 결합한 모델 v0–v5를 개발하고, 입력과 학습 조건을 맞춘 대조실험으로 각 변경의 효과를 검증했다.
+I used single-cell and single-nucleus RNA sequencing data from human brain tissue and induced pluripotent stem cell (iPSC) models to ask whether **gene descriptions and knowledge graphs improve donor-level diagnosis classification and preserve cell-type structure**. I benchmarked published embedding models and graph neural networks (GNNs), then developed six versions of a model that combines gene expression with external knowledge. Each experiment used matched inputs and training conditions where possible to isolate the effect of a design change.
 
-**연구 기간** 2026년 11–12월 · **분석 대상** ASD, Dup15q, SCZ 및 기타 뇌질환 · **기술** Python, PyTorch, AnnData, scVI/SysVI, scikit-learn
+**Research period** November–December 2026 · **Scope** Autism spectrum disorder (ASD), duplication 15q syndrome (Dup15q), schizophrenia (SCZ), and other brain disorders · **Tools** Python, PyTorch, AnnData, scVI, SysVI, and scikit-learn
 
-## 코드와 실험 설정
+## My contributions
 
-| 코드 | 내용 |
+- **Data processing.** I harmonized gene identifiers and applied library-level quality control and doublet removal to build a sparse raw count matrix of **20,610,023 cells × 78,414 genes**. I tracked donor, diagnosis, and study provenance and grouped cells by donor for supervised splits.
+- **Model design.** I adapted published representation models and GNNs to shared evaluation protocols. In my models, I learned gene and disease knowledge representations (E1), combined them with RNA expression, and used the resulting cell and donor representations for diagnosis classification (E2). I tested graph edges, text inputs, projector architectures, and loss terms in controlled comparisons.
+- **Evaluation.** I recorded configurations and seeds and automated checkpoint resumption and result validation. I reported donor-level area under the receiver operating characteristic curve (AUROC), balanced accuracy, and control recall alongside cell-type k-nearest-neighbor (kNN) purity. I used paired bootstrap intervals and study-source and metadata baselines to interpret the results.
+
+## Pilot benchmarks
+
+I compared cell representations in a postmortem ASD–control brain cohort (99,634 cells from 31 donors) and a Dup15q–control organoid cohort (97,412 cells from six iPSC lines). Some experiments used fixed subsets of each cohort.
+
+| Experiment | Models and comparison design |
 |---|---|
-| [LLM_pilot](LLM_pilot) · [GNN_pilot](GNN_pilot) | 4개 표현 모델, GNN P1·P2, 기준선, 학습 및 평가 코드 |
-| [Model_development](Model_development) | 자체 모델 v0–v5, 공통 scVI 비교, E1 손실 제거, DG 손실 확장과 iPSC 학습 |
-| [Model_murged](Model_murged) | 지식·세포 구조 결합 모델과 합성 검증 |
-| [Common](Common) · [Data](Data) | QC, RNA 입력 준비, 분할, 평가와 재현성 검사 |
+| [Representation benchmark](LLM_pilot/docs/analysis_pipeline_walkthrough.md) | **GenePT-w, scELMo, LangCell, biolord, and PCA.** I compared fixed embeddings or cohort-trained latent representations, depending on the model. I evaluated full cohorts and ran a shared protocol on the same cell subset within each cohort. The evaluation included donor- or line-level diagnosis probes, cell-type preservation, differences in distribution between diagnosis groups, and sensitivity to input perturbations. |
+| [GNN P1](GNN_pilot/docs/p1_native_loss.md) | I ran **scNET, scGNN 2.0, scGAE, and CGCompass** with their model-specific training objectives. I used GCN and MLP autoencoders and 50-component PCA as baselines, completing **36 neural network fits** across the two fixed subsets. |
+| [GNN P2](GNN_pilot/docs/p2_diagnosis_loss.md) | I trained the four GNNs and the GCN and MLP baselines with the same diagnosis objective, **class-balanced binary cross-entropy plus a ranking loss**. I first compared them on subsets, then ran **216 additional neural network fits** on the full cohorts. Diagnosis labels for the evaluation groups were held out during training. Their expression data were used to construct the graph, making this a transductive evaluation. |
 
-[실행 환경과 데이터 요구사항](docs/reproduction.md) · [기존 모델 및 가중치 출처](docs/pilot-dependencies.md) · [공개 집계 지표](results_summary)
+**Pilot findings.** Model rankings differed between diagnosis classification and cell-type preservation. In the full-cohort representation benchmark, the diagnosis AUROC intervals for all models included 0.5. In GNN P2, postmortem brain AUROC was **0.749 for scGNN 2.0** and **0.783 for the MLP**. Organoid AUROC was **0.963 for CGCompass** and **0.944 for the MLP**, based on repeated splits of the same six lines.
+
+## How the models evolved
+
+The pilots motivated a closer look at what information the RNA representation was capturing. I started with gene descriptions and gene–gene relationships in v0, then built separate versions to test disease-specific knowledge, the fusion architecture, graph message passing, and the training objective. v3 was a separate branch from v1 that isolated the effect of removing message passing.
+
+| Version | Motivation and design change |
+|---|---|
+| [**v0**](Model_development/v0/scripts/README.md) | I asked whether combining gene knowledge with expression could capture diagnosis-related differences. I built a prior from BioBERT gene descriptions and the MAP-KG gene graph and used an expression-weighted readout for supervised contrastive learning and donor-level classification across 14 diagnosis categories in the pooled brain dataset. I compared BioBERT, LangCell text embeddings, PubMed Word2Vec, and controls without text, and varied the graph and contrastive loss. |
+| [**v1**](Model_development/v1/scripts/README.md) | v0 encoded gene knowledge. To test what disease-specific knowledge added, I introduced disease nodes, Open Targets disease–gene links, and disease prototypes. I compared **disease descriptions alone**, **real links**, and **shuffled links with the same edge count**. |
+| [**v2**](Model_development/v2/docs/architecture_and_evaluation.md) | I tested whether combining disease-specific RNA evidence and disease representations through a Transformer improved diagnosis classification. With the same expression summaries and similar parameter counts, I compared an **MLP**, a **Transformer with learned disease memory**, and a **Transformer with random memory**. |
+| [**v3**](Model_development/v3/docs/ablation_and_evaluation.md) | v1 used both relation contrastive learning and graph message passing. I removed the two-layer GNN, retained the relation objective and diagnosis head, and compared the two versions on the same pooled brain dataset. |
+| [**v4**](Model_development/v4/scripts/README.md) | With message passing removed in v3, I examined the inputs to the knowledge prior and its projector. Across three brain cohorts comprising 93 donors, I compared disease descriptions, MAP-KG versus a coexpression graph built from training donors, and different projector architectures. |
+| [**v5**](Model_development/v5/docs/design_and_evaluation.md) | In v3, the attribute alignment objective used the same input for both views. I encoded node names and functional annotations or disease definitions separately, and excluded nodes with missing attributes from that loss. I compared v5 with v3 on the full dataset and on the 93-donor subset. |
+
+### Additional experiments
+
+| Experiment | Design |
+|---|---|
+| **v3 loss ablation** | I held the relation contrastive loss fixed and crossed the inclusion of text reconstruction and attribute alignment in a 2 × 2 design. I ran three seeds per condition with the same 3,000-gene scVI-corrected expression input. |
+| **Knowledge prior and cellular structure** | I combined the frozen v3 knowledge branch with a collaborator-developed branch that learns cellular structure through RNA reconstruction and cell-type supervision. I compared knowledge alone, structure alone, fusion, and fusion with an auxiliary loss, with three seeds per condition. |
+| **Disease prior extension of a collaborator's model** | Starting from an existing **LangCell and Transformer cell model**, I added disease nodes and positive disease–gene links. I separately tested R-GCN removal and a multi-positive disease–gene loss. I also compared checkpoints selected by RNA reconstruction and by diagnostic AUROC. |
+| **Additional RNA atlases** | I ran **48 v0 fits** across five atlases. Depending on the atlas, the task was to classify SCZ or neurodevelopmental disorder diagnosis, culture treatment, or wild-type versus gene knockout status using dataset-specific splits. |
+| **iPSC SCZ classification** | I evaluated a model with a frozen v3 prior and a LangCell-prior Transformer trained from scratch on iPSC data. The dataset comprised **100 donors and 651,012 cells**. Both models used the same co-culture group split, with model-specific inputs and objectives. |
+
+## Selected results
+
+![Validation and test donor-level ASD–control AUROC for v0–v4 on common scVI input, with paired test confidence intervals versus v0](assets/scvi-auroc.png)
+
+**Figure 1. Comparison on a common scVI input.** I froze each version's existing E1 prior and trained a new E2 for v0–v4 with three seeds, using the same 3,000-gene expression input and splits across 93 donors. **(A)** ASD–control AUROC was computed within each study and averaged with equal study weights. Across three seeds, v0 had the highest mean validation AUROC (**0.691**) and v3 had the highest mean test AUROC (**0.628**). Error bars show one standard deviation across seeds. **(B)** In one representative seed, paired donor bootstrap 95% confidence intervals for all four test AUROC differences versus v0 included zero. The analysis reused scVI correction fitted on the original full cohort.
+
+| Finding | Evidence |
+|---|---|
+| **Study source alone gave a similar AUROC to v0.** | On the full brain dataset, the representative v0 test run reached **0.896 macro one-vs-rest AUROC** across 14 classes and correctly classified **0 of 74 control donor groups**. A study-source-only baseline reached **0.899 AUROC**. |
+| **The estimated benefit of real disease–gene links depended on the comparator.** | In the extended v1 reproducibility analysis, real links yielded a **+0.0074 AUROC** contrast with shuffled links and **+0.0006** with descriptions alone. The adjusted interval for the latter comparison included zero. |
+| **The MLP had the highest AUROC in the disease memory comparison.** | In v2, mean test macro AUROC across 14 classes was **0.911** for the MLP and **0.897** for each Transformer, with real or random memory. |
+| **The effect of name–attribute alignment varied across cohorts.** | v5 improved name–attribute alignment. Relative to v3, mean test macro AUROC fell from **0.9175 to 0.9027** on the full 14-class dataset and rose from **0.6719 to 0.7141** on the reduced three-class dataset. The paired donor bootstrap 95% intervals included zero for the representative full-dataset seed and for the three-seed mean on the reduced dataset. |
+| **The iPSC metadata baseline outperformed the expression model.** | The iPSC-only model reached **0.8095 AUROC** and **0.5889 average precision** for SCZ versus control on 10 test donors. Age, sex, and batch alone reached **0.8571 AUROC** on the same split. |
+
+<details>
+<summary>Figure 2. Name–attribute alignment and E1 loss ablation</summary>
+
+![Test macro AUROC for v3 and v5 in two cohorts, and validation and test AUROC for four v3 E1 loss configurations](assets/e1-ablations.png)
+
+**(A–B)** v3 and v5 on the full and reduced cohorts. **(C)** Four v3 E1 loss configurations on the common scVI input. **(D)** Differences in test AUROC from the full-loss configuration averaged across three seeds. All paired donor bootstrap 95% confidence intervals included zero.
+
+</details>
+
+<details>
+<summary>Figure 3. Brain checkpoint comparison and iPSC test ROC curves</summary>
+
+![Donor macro AUROC for brain checkpoints, and SCZ–control test ROC curves for the iPSC-only model and metadata baselines](assets/ipsc-roc.png)
+
+**(A)** Donor-level ASD–control AUROC averaged across three cell types for checkpoints from the collaborator-model branch. **(B)** Donor-level SCZ–control ROC curves for the iPSC-only model and metadata baselines, evaluated on the same 10 donors.
+
+</details>
+
+## Code and reproducibility
+
+| Directory | Contents |
+|---|---|
+| [LLM_pilot](LLM_pilot) and [GNN_pilot](GNN_pilot) | Published representation models, GNN P1 and P2, baselines, training, and evaluation |
+| [Model_development](Model_development) | v0–v5, shared scVI comparison, E1 loss ablations, disease–gene loss extensions, and iPSC training |
+| [Model_murged](Model_murged) | Knowledge and cellular structure fusion model with synthetic workflow tests |
+| [Common](Common) and [Data](Data) | Quality control, RNA preparation, splits, evaluation, and reproducibility checks |
+
+[Reproduction guide](docs/reproduction.md) · [Upstream models and dependencies](docs/pilot-dependencies.md) · [Aggregate results](results_summary)
 
 ```bash
 python3 Model_development/scripts/00_model.py list
 ```
-
-## 내가 수행한 작업
-
-- **데이터 파이프라인.** 유전자 ID를 정렬하고 라이브러리별 QC와 doublet 제거를 적용해 **20,610,023세포 × 78,414유전자**의 희소 raw-count 통합본을 구축했다. 도너·진단·연구 출처를 추적하고, 동일 도너의 세포가 여러 감독학습 분할에 걸치지 않도록 했다.
-- **모델 설계와 비교.** 기존 표현 모델과 GNN을 공통 평가에 맞춰 적용했다. 자체 모델에서는 유전자·질환 지식 벡터(E1)를 발현과 결합해 세포·도너 표현과 진단 분류기(E2)를 학습하고, 그래프·텍스트·projector·손실 항을 각각 대조했다.
-- **실험 운영과 검증.** 설정과 seed를 기록하고, 장시간 학습의 체크포인트 재개와 결과 검증을 자동화했다. 도너 단위 AUROC를 balanced accuracy, 대조군 recall, 세포 유형 kNN 순도와 함께 평가했다. 대응 bootstrap과 출처·메타데이터 기준선을 사용해 결과의 불확실성도 확인했다.
-
-## 실행한 모델
-
-### 표현 모델과 GNN 파일럿
-
-ASD–Control 사후 뇌 코호트 99,634세포·31도너와 Dup15q–Control 오가노이드 코호트 97,412세포·6 iPSC line에서 세포 표현을 비교했다. 일부 실험은 자료별로 고정한 부분집합을 사용했다.
-
-| 실험 | 실행 모델과 비교 설계 |
-|---|---|
-| 표현 모델 벤치마크 | **GenePT-w, scELMo, LangCell, biolord, PCA**. 고정 임베딩과 코호트별 latent 학습을 모델별로 적용했다. 전체 코호트 평가와 동일 세포 부분집합의 공통 프로토콜 비교를 각각 수행했다. 도너·line 단위 진단 probe, 세포 유형 보존, 질환군 간 분포 차이와 입력 변화에 대한 민감도를 평가했다. |
-| GNN P1 | **scNET, scGNN 2.0, scGAE, CGCompass**를 모델별 학습 목표로 적용했다. GCN·MLP autoencoder와 PCA50을 기준선으로 두고 두 코호트의 고정 부분집합에서 **신경망 학습 36회**를 완료했다. |
-| GNN P2 | 같은 네 GNN과 GCN·MLP를 공통 진단 손실인 **class-balanced BCE + ranking**으로 학습했다. 부분집합 비교를 먼저 실행하고, 전체 자료로 확대한 후 **신경망 학습 216회**를 추가로 수행했다. 평가 그룹의 진단 라벨은 학습에서 가렸고, 발현은 그래프 구성에 사용했다. |
-
-파일럿에서 질환 분류와 세포 유형 보존의 순위는 일치하지 않았다. 전체 코호트의 표현 모델 비교에서는 모든 모델의 진단 AUROC 구간이 0.5를 포함했다. GNN P2에서는 사후 뇌 자료의 **scGNN 2.0 0.749 / MLP 0.783**, 오가노이드 자료의 **CGCompass 0.963 / MLP 0.944**를 관찰했다. 오가노이드 결과는 같은 6개 line을 반복 분할해 얻은 값이다.
-
-### 지식 prior 기반 모델 v0–v5
-
-v0에서 BioBERT의 유전자 설명과 외부 그래프를 발현에 연결했다. 그다음 질환 자체를 prior에 넣고, 발현과 결합하는 위치와 그래프를 사용하는 방식을 바꿔 가며 검증했다.
-
-| 버전 | 질문 | 구현·실행 |
-|---|---|---|
-| **v0** | 유전자 지식과 발현을 결합하면 질환 차이를 담은 표현을 얻을 수 있는가? | BioBERT + MAP-KG 유전자 그래프 prior → 발현 가중 readout → 도너 대조학습·진단 분류. 전체 뇌 통합본의 14개 진단 범주에서 학습했다. BioBERT·LangCell text·PubMed Word2Vec과 텍스트 없는 대조군을 비교하고, 그래프와 대조 손실도 따로 제거하거나 바꿨다. |
-| **v1** | 외부 질환–유전자 연결이 질환 설명 이상의 정보를 주는가? | 질환 노드, Open Targets 기반 연결, 질환 prototype을 도입했다. **설명만 / 실제 연결 / 연결 수를 보존한 셔플**을 대조했다. |
-| **v2** | 질환별 RNA 근거와 질환 지식 벡터를 Transformer에서 결합하면 도움이 되는가? | **MLP / 실제 질환 memory Transformer / 무작위 memory Transformer**를 동일한 발현 요약과 비슷한 파라미터 수에서 비교했다. |
-| **v3** | v1에서 그래프 관계는 쓰되, 이웃 메시지 전달도 필요한가? | v1에서 2층 GNN을 제거하고 관계 대조학습과 진단 head를 유지했다. 같은 전체 통합본에서 GNN 유무를 대조했다. |
-| **v4** | 어떤 질환 설명과 그래프가 유용한가? | 93도너의 3개 뇌 코호트에서 질환 설명, MAP-KG와 학습 도너 공발현, projector 구조를 따로 비교했다. |
-| **v5** | v3의 동일 입력 정렬을 실제 이름–속성 대조학습으로 바꾸면 어떤 차이가 생기는가? | 이름과 기능 설명·질환 정의를 별도 입력으로 인코딩하고 속성이 없는 노드는 해당 손실에서 제외했다. 전체자료와 93도너 축소자료에서 각각 v3와 비교했다. |
-
-### 독립 분기와 추가 코호트
-
-| 실험 | 실행 범위 |
-|---|---|
-| **v3 손실 제거 비교** | v3의 관계 대조학습을 각 조건에서 유지하고 **텍스트 복원과 속성 정렬의 유무**를 교차했다. scVI 보정 발현 3,000유전자에서 4조건 × 3 seed를 학습했다. |
-| **지식·세포 구조 결합 모델** | 동결 v3 지식 경로와 RNA 복원·세포 유형 학습을 하는 협업 모델의 구조 경로를 결합했다. 지식 단독, 구조 단독, 결합, 결합+보조 손실의 4조건 × 3 seed를 비교했다. |
-| **협업 모델의 질환 prior 확장** | 기존 **LangCell·Transformer 기반 세포 모델**을 출발점으로 질환 노드와 실제 질환–유전자 양성 연결을 추가했다. 이어 R-GCN 제거와 다중 양성 DG 손실을 각각 시험하고, RNA 복원 기준과 진단 AUROC 기준으로 고른 체크포인트도 비교했다. |
-| **추가 아틀라스 적용** | v0로 5개 RNA 아틀라스에서 **48회**를 학습했다. SCZ·NDD 진단, 배양 처리 여부, WT·유전자 KO 상태를 각 자료의 과제와 분할에 맞춰 분류했다. |
-| **iPSC SCZ 분류** | **100도너·651,012세포**에서 동결 v3 prior를 쓴 모델과 iPSC만으로 새로 학습한 LangCell prior·Transformer 기반 모델을 각각 실행했다. 동일한 공동배양 그룹 분할을 사용하고, 학습 입력과 목표는 모델별로 구성했다. |
-
-## 대표 결과와 해석
-
-![공통 scVI 보정 입력에서 v0–v4의 validation·test AUROC와 대응 신뢰구간](assets/scvi-auroc.png)
-
-**공통 scVI 3,000유전자 비교.** 93도너의 동일한 RNA 입력과 분할에서 버전별 기존 E1을 고정하고 v0–v4의 E2를 각 3개 seed로 새로 학습했다. **A**는 연구 내 ASD–Control AUROC를 계산해 연구별 동일 가중한 값이다. Validation의 최고 평균은 **v0 0.691**, test의 최고 평균은 **v3 0.628**이었다. **B**는 대표 seed에서 test 도너를 짝지어 계산한 v0 대비 차이의 95% 신뢰구간이다. 네 구간 모두 0을 포함했다. scVI 보정은 원래 전체 코호트에 적합한 값을 재사용했다.
-
-| 실험에서 확인한 점 | 근거 |
-|---|---|
-| 높은 AUROC와 실제 대조군 분류는 별개였다. | 전체 뇌 v0의 대표 test **macro OVR AUROC는 0.896**, 대조군 정답은 **0/74**였다. 연구 출처만으로도 AUROC **0.899**가 나왔다. |
-| 실제 관계의 효과는 비교 기준에 따라 달랐다. | v1 반복 실험에서 실제 질환–유전자 연결은 셔플 대비 **+0.0074 AUROC**였고, 설명만 쓰는 조건과의 차이는 **+0.0006**으로 보정 구간이 0을 포함했다. |
-| 질환 memory를 넣은 Transformer의 AUROC는 MLP보다 낮았다. | v2의 14분류 test macro AUROC 평균은 **MLP 0.911 / 실제 memory Transformer 0.897 / 무작위 memory Transformer 0.897**이었다. |
-| 이름–속성 정렬과 진단 성능의 변화는 자료에 따라 달랐다. | v5는 이름–속성 정렬을 개선했다. v3 대비 평균 test macro AUROC는 14분류 전체자료에서 **0.9175 → 0.9027**, 3분류 축소자료에서 **0.6719 → 0.7141**이었다. 95% 대응 도너 구간은 전체자료의 대표 seed와 축소자료의 세 seed 평균 차이 모두에서 0을 포함했다. |
-| iPSC 평가에서 메타데이터 기준선이 중요했다. | iPSC 단독 학습 모델은 test 도너 10명에서 **SCZ–Control AUROC 0.8095**, **AP 0.5889**였다. 같은 분할에서 나이·성별·배치만 사용한 기준선은 **AUROC 0.8571**이었다. |
-
-[E1 변경과 손실 제거 AUROC](assets/e1-ablations.png) · [iPSC test ROC와 체크포인트 비교](assets/ipsc-roc.png)

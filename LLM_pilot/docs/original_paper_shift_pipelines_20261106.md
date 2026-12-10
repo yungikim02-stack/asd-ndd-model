@@ -1,220 +1,172 @@
-# 네 모델의 원논문 분석 절차와 Velmeshev 파일럿 비교 설계
+# Published analysis pipelines and a comparison design for the Velmeshev pilot
 
-조사일: 2026-11-06  
-범위: scELMo, GenePT-w, LangCell, biolord의 질환·상태 변화 분석과 사전 통제 조건.  
-상태: 문헌·공식 코드 검토 및 설계 제안. 실제 Velmeshev 모델 실행이나 성능 검증 결과는 아님.
+Reviewed on 2026-11-06. This review covers disease and state changes in scELMo, GenePT-w, LangCell, and biolord and proposes controls for comparing them. It documents the literature and official code review. A Velmeshev run and its performance evaluation were outside the scope of this review.
 
-## 1. 핵심 판단
+## 1. Comparison rationale
 
-네 논문은 같은 의미의 shift와 같은 평가 지표를 사용하지 않는다.
-이번 파일럿에서는 **동일 cell type의 ASD–Control 관찰 차이**를 공통 과제로 정하고,
-논문별 gene deletion·text matching·counterfactual은 그 목적을 구분해 해석하는 것이 적절하다.
+The four papers use different definitions of a shift and different metrics.
+The proposed common task is the **observed ASD–Control difference within the same cell type**. Gene deletion, text matching, and counterfactuals address their own model-specific questions.
 
-| 모델 | 원논문에서 확인한 질환·상태 분석 | 이번 비교에서 구분할 사항 |
+| Model | Disease or state analysis in the paper | Distinction for this comparison |
 |---|---|---|
-| scELMo | 질환 분류 adaptor 학습 후 gene deletion에 따른 control–disease cosine similarity 변화 | 고정 표현의 질환 검출과 label로 학습한 표현의 변화는 별도 결과 |
-| GenePT | 고정 gene 표현의 cell embedding, 게재본의 fine-tuned 질환 표현·UMAP | 이번 GenePT-w 고정 표현과 게재본 fine-tuned 결과를 구분 |
-| LangCell | NSCLC 두 subtype의 cell–text matching·분류 및 UMAP | 원논문 과제는 정상–질환 변화량 추정과 다름 |
-| biolord | 알려진 조건을 교환해 재구성한 발현, 감염 관련 gene program 및 perturbation 예측 | 조건 label이 들어간 latent 분리를 독립 검출 성능으로 평가하지 않음 |
+| scELMo | Train a disease-classification adaptor, then measure changes in control–disease cosine similarity after gene deletion | Evaluate disease detection in frozen representations separately from changes in representations trained using diagnosis labels |
+| GenePT | Pool frozen gene representations into cell embeddings. The published paper presents fine-tuned disease representations and UMAPs | Record the frozen GenePT-w experiment separately from the published fine-tuned results |
+| LangCell | Cell–text matching, classification, and UMAP for two NSCLC subtypes | The published task distinguishes cancer subtypes. An observed disease-versus-control shift is an additional task |
+| biolord | Reconstruct expression under swapped known attributes, investigate infection programs, and predict perturbation responses | Latent separation that incorporates condition labels does not provide an independent measure of disease detection |
 
-근거 위치는 아래 모델별 원문 링크와 절/그림에 명시한다.
+See the linked papers, sections, and figures in each model's entry for the supporting evidence.
 
-## 2. 모델별 원논문 pipeline
+## 2. Published pipelines by model
 
-### 2.1 scELMo — 학습된 표현에서의 in silico gene deletion
+### 2.1 scELMo and in silico gene deletion in learned representations
 
-원문: [Patterns 게재본](https://pmc.ncbi.nlm.nih.gov/articles/PMC12921509/),
-Methods의 fine-tuning framework와 Fig. 4, Results의 in silico treatment analysis.
+See the Methods section on fine-tuning, Fig. 4, and the Results section on in silico treatment analysis. [Published Patterns paper](https://pmc.ncbi.nlm.nih.gov/articles/PMC12921509/)
 
-1. 정규화 발현과 gene 기능 설명 embedding을 결합한다. 집계는 `aa` 또는 `wa`이며 cell metadata 표현은 선택 사항이다.
-2. 질환 상태 분류용 adaptor를 학습한다. 논문의 학습 framework는 classification과 contrastive loss를 설명한다.
-3. 심근병증 및 대동맥 질환에서 DEG 후보를 선택하고, 해당 gene의 발현을 0으로 바꿔 embedding을 다시 계산한다.
-4. Control–disease 평균 embedding의 cosine similarity 변화 `CS_after − CS_before`로 후보를 평가한다. Fig. 4는 상위 10 DEG를 다루며 `1e-4` 기준을 사용한다. GOEA·IPA·문헌으로 후보를 해석한다.
+1. Combine normalized expression with embeddings of gene functional descriptions. The aggregation uses `aa` or `wa`, with optional cell metadata representations.
+2. Train a disease-classification adaptor. The paper describes classification and contrastive losses in its training framework.
+3. Select differentially expressed genes (DEGs) in cardiomyopathy and aortic disease, set expression of a candidate gene to zero, and recalculate the embeddings.
+4. Evaluate candidates by the change in cosine similarity between mean control and disease embeddings, `CS_after − CS_before`. Fig. 4 covers the top 10 DEGs and uses a threshold of `1e-4`. The authors interpret candidates using GOEA, IPA, and the literature.
 
-**이번 연구에 대한 해석:** 질환 label을 학습한 뒤의 결과이며, 유전자 입력 제거에 대한 민감도 분석이다.
-실제 KO 후 세포가 회복되었다는 실측 근거로 바꾸어 해석하지 않는다.
-논문의 `1e-4`를 다른 모델·ASD에 그대로 적용할 통계적 근거는 별도로 필요하다.
+The analysis measures sensitivity to removal of a gene input after training with diagnosis labels. Evidence of biological recovery after knockout would require a separate experiment. Applying the paper's `1e-4` threshold to other models or to ASD requires its own statistical justification.
 
-공식 [노트북](https://github.com/HelloWorldLTY/scELMo/blob/2bdbb6a80e5e184324209db0856e744dd784dcb5/In%20silico%20treatment/in-silico%20treatment.ipynb)의 추가 확인:
+The official notebook clarifies the following implementation details. [Official notebook](https://github.com/HelloWorldLTY/scELMo/blob/2bdbb6a80e5e184324209db0856e744dd784dcb5/In%20silico%20treatment/in-silico%20treatment.ipynb)
 
-- Cell 2: 정규화·log1p·2,000 HVG. Cell 5: 세포 단위 무작위 80/20 분할.
-- Cell 8: 제공 예제는 cross-entropy 학습을 사용한다. 논문의 일반 contrastive framework와 동일 구현이라고 단정하지 않는다.
-- Cell 13: 전체 `sampled_adata`에서 DEG를 산출한다.
-- Cell 15: test AnnData 전체에서 gene을 0으로 만들어 control과 disease 모두 변경된다.
+- Cell 2 applies normalization, log1p, and 2,000 HVGs. Cell 5 uses a random 80/20 cell-level split.
+- Cell 8 trains with cross-entropy in the example. The paper describes a broader contrastive framework.
+- Cell 13 identifies DEGs in the full `sampled_adata`.
+- Cell 15 sets gene expression to zero throughout the test AnnData, changing both control and disease cells.
 
-이 예제를 그대로 donor 일반화 검증에 사용하지 않는다. 우리 실험에서는 donor 분할,
-학습 자료에서의 gene 선택, control을 고정할지 여부를 먼저 정의한다.
+For donor generalization, define donor splits, select genes on the training data, and decide whether to keep the controls fixed before adapting the example.
 
-### 2.2 GenePT-w — 고정 text 표현과 학습 후 표현을 구분
+### 2.2 Frozen GenePT-w and fine-tuned representations
 
-원문: [Nature Biomedical Engineering 게재본](https://www.nature.com/articles/s41551-024-01284-6),
-[게재본 Fig. 3](https://www.nature.com/articles/s41551-024-01284-6/figures/3),
-[공개 보충자료](https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41551-024-01284-6/MediaObjects/41551_2024_1284_MOESM1_ESM.pdf).
+The published paper, Fig. 3, and supplement distinguish these representations. [Published Nature Biomedical Engineering paper](https://www.nature.com/articles/s41551-024-01284-6) · [Fig. 3](https://www.nature.com/articles/s41551-024-01284-6/figures/3) · [Public supplement](https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41551-024-01284-6/MediaObjects/41551_2024_1284_MOESM1_ESM.pdf)
 
-1. NCBI gene 설명을 text embedding으로 만들고, 발현량으로 가중해 GenePT-w cell 표현을 얻는다.
-2. 게재본 Fig. 3은 fine-tuned 표현으로 심근병증 test 환자의 질환별 UMAP을 제시한다.
-3. 보충자료 §2.1의 cell-type 평가에서는 cosine 10-NN을 사용하고, 2층 MLP로 256차원에 투영하는 fine-tuning도 비교한다.
-4. 보충자료 §3/Fig. 10은 **GenePT-s**의 질환·환자별 UMAP이다. 이를 GenePT-w 결과로 옮겨 쓰지 않는다.
+1. Embed NCBI gene descriptions and weight those embeddings by expression to obtain GenePT-w cell representations.
+2. The published Fig. 3 uses fine-tuned representations to show disease-specific UMAPs for held-out cardiomyopathy patients.
+3. Section 2.1 of the supplement uses cosine 10-NN for cell-type evaluation and compares fine-tuning with a two-layer MLP that projects to 256 dimensions.
+4. Section 3 and Fig. 10 of the supplement show disease- and patient-colored UMAPs for **GenePT-s**. Report those results under GenePT-s.
 
-**확인 범위:** 게재본 본문은 구독 제한으로 전체 Methods를 읽지 못했다. 공개 초록·Fig. 3·보충자료와
-공식 구현을 확인했다. 질환 fine-tuning의 정확한 loss·환자 split 비율·학습 설정은 미확인으로 남긴다.
-Cell-type MLP 세부를 질환 실험의 세부라고 단정하지 않는다.
+The review covered the public abstract, Fig. 3, the supplement, and the official implementation. The subscription restriction prevented review of the complete published Methods. The exact disease fine-tuning loss, patient split ratio, and training settings remain unverified. The two-layer MLP details above are documented for the cell-type task.
 
-공식 [aorta 예제](https://github.com/yiqunchen/GenePT/blob/3602699e7425a7be577771f8f07e218db6c79b9f/aorta_data_analysis.ipynb)는
-`X @ gene_embedding / n_genes`와 cell-level 무작위 split을 사용한다.
-예제와 게재본의 정규화·fine-tuning 차이를 확인하고 사용한 변형을 명시해야 한다.
-이번 고정 GenePT-w에 scELMo adaptor를 붙인 결과를 원래의 고정 GenePT-w로 보고하지 않는다.
+The aorta example uses `X @ gene_embedding / n_genes` and a random cell-level split. Specify which variant was used after checking how its normalization and fine-tuning differ from the published analysis. If a scELMo adaptor is added to the frozen GenePT-w input, report the combined model separately. [Official aorta example](https://github.com/yiqunchen/GenePT/blob/3602699e7425a7be577771f8f07e218db6c79b9f/aorta_data_analysis.ipynb)
 
-### 2.3 LangCell — 질환 subtype과 텍스트의 정렬
+### 2.3 LangCell and alignment between disease subtypes and text
 
-원문: [ICML 2024 논문](https://proceedings.mlr.press/v235/zhao24u.html),
-[공개 논문](https://arxiv.org/pdf/2405.06708), §3.1–3.4, §4.2.2, Fig. 5/Table 2, Appendix D.2.
+See §§3.1–3.4 and 4.2.2, Fig. 5, Table 2, and Appendix D.2. [ICML 2024 paper](https://proceedings.mlr.press/v235/zhao24u.html) · [Public PDF](https://arxiv.org/pdf/2405.06708)
 
-1. Raw counts를 library size 및 사전학습 gene별 기준값으로 보정하고 발현 순위를 token sequence로 만든다.
-2. 사전학습 cell encoder의 CLS 표현을 projection한다.
-3. 두 질환의 설명을 text encoder에 넣고 cell–text similarity와 matching score를 결합한다.
-4. NSCLC의 LUAD/LUSC malignant cell 2,658개에서 zero-shot subtype 분류를 수행한다.
-   UMAP, accuracy, macro-F1을 제시한다. 두 군 모두 암이며 정상–환자 비교가 아니다.
+1. Adjust raw counts using library size and pretrained gene-specific reference values, then rank genes to build each token sequence.
+2. Project the pretrained cell encoder's CLS representation.
+3. Encode descriptions of the two conditions and combine cell–text similarity with the matching score.
+4. Classify LUAD and LUSC in 2,658 malignant NSCLC cells under a zero-shot setting. The paper reports UMAP, accuracy, and macro-F1 for these two cancer subtypes.
 
-**이번 연구에 대한 해석:** Cell embedding만 추출해 ASD–Control shift를 보는 것은 우리가 정의하는
-추가 평가 과제다. 원논문에 동일한 ASD centroid-shift 검증이 있었다고 서술하지 않는다.
-공통 embedding 평가에는 cell encoder만 사용한다. 후보군 공통의 진단 설명을 사용하는 zero-shot
-분류와, 각 세포의 정답 진단을 input에 넣는 것은 구분한다.
+The pilot adds a separate task that uses cell embeddings to evaluate the ASD–Control shift. The common embedding evaluation uses the cell encoder alone. In zero-shot classification, descriptions are shared across candidate classes, with the true diagnosis of each input cell withheld.
 
-공식 [tokenizer](https://github.com/PharMolix/LangCell/blob/69e41ef2fae485b67703294b50f3150bb1d5bb9b/data_preprocess/utils.py)와
-[bundled Geneformer](https://github.com/PharMolix/LangCell/blob/69e41ef2fae485b67703294b50f3150bb1d5bb9b/geneformer_001/geneformer/tokenizer.py)는
-지원 Ensembl gene 및 입력 길이 제한을 적용한다. 다른 모델처럼 임의의 2,000 HVG로
-제한하는 것을 기본 규칙으로 삼지 않는다.
+The official tokenizer and bundled Geneformer use supported Ensembl genes and enforce an input-length limit. The default LangCell input retains this procedure without restricting the input to 2,000 HVGs. [Official tokenizer](https://github.com/PharMolix/LangCell/blob/69e41ef2fae485b67703294b50f3150bb1d5bb9b/data_preprocess/utils.py) · [Bundled Geneformer](https://github.com/PharMolix/LangCell/blob/69e41ef2fae485b67703294b50f3150bb1d5bb9b/geneformer_001/geneformer/tokenizer.py)
 
-### 2.4 biolord — 조건 교환에 따른 재구성 발현 변화
+### 2.4 biolord and expression reconstruction after swapping attributes
 
-원문: [Nature Biotechnology 논문](https://pmc.ncbi.nlm.nih.gov/articles/PMC11554562/),
-Fig. 1–2, Counterfactual predictions expose infection gene programs, Methods.
+See Fig. 1–2, the section on counterfactual predictions and infection gene programs, and Methods. [Nature Biotechnology paper](https://pmc.ncbi.nlm.nih.gov/articles/PMC11554562/)
 
-1. 발현과 known attributes로 속성별 latent·cell별 unknown latent·generator를 함께 학습한다.
-2. 마우스 간세포 감염 분석에서는 감염 상태·공간 zone·시간을 제공한다.
-3. Control cell의 다른 속성은 유지하면서 감염 상태를 교환해 counterfactual 발현을 생성한다.
-4. 원래 발현과 예측 발현의 차이를 UMAP 및 gene별 paired t-test/GSEA로 분석한다.
-   Drug task는 실측 발현과 counterfactual의 R², gene perturbation은 DEG MSE 등을 사용한다.
+1. Use expression and known attributes to jointly train attribute-specific latents, a cell-specific unknown latent, and a generator.
+2. The mouse hepatocyte infection analysis supplies infection status, spatial zone, and time.
+3. Swap the infection attribute for a control cell while holding its other attributes fixed to generate counterfactual expression.
+4. Analyze the difference between observed and predicted expression using UMAP and gene-level paired t-tests and GSEA. The drug task uses R² against measured expression, while the gene perturbation task uses metrics including DEG MSE.
 
-**이번 연구에 대한 해석:** 원문의 paired pair는 같은 cell의 관측값과 모델 예측값이다.
-실제 ASD donor와 Control donor를 일대일 대응시키는 설계가 아니다.
-질환 label이 들어간 full latent의 질환 분리는 독립 검출 지표가 아니며,
-질환을 known attribute로 넣었을 때 unknown latent의 질환 신호가 약해지는 것도 모델 목적과 함께 해석한다.
+The pairing compares a cell's observed expression with its own model prediction. A study matching ASD donors one-to-one with controls would be a separate design. Disease separation in the full latent is conditional on the supplied disease label. If disease is a known attribute, a weaker signal in the unknown latent should be interpreted in light of the model objective.
 
-원문과 [공식 코드](https://github.com/nitzanlab/biolord/blob/b7688790e49728d7f8d0906b980a629de484b19b/src/biolord/_module.py)는
-unknown code를 cell index별로 최적화한다. 새 donor 세포를 frozen encoder처럼 바로 처리한다고
-가정하지 않는다. 기존 cell의 X만 바꾸고 같은 index로 latent를 다시 읽는 것도 gene deletion 추론이 아니다.
+The paper and official code optimize an unknown code for each cell index. Applying biolord to new donors requires a procedure for inferring these codes. Changing X and rereading the code for the same cell index simply retrieves its existing latent. [Official code](https://github.com/nitzanlab/biolord/blob/b7688790e49728d7f8d0906b980a629de484b19b/src/biolord/_module.py)
 
-## 3. 비교 전에 고정할 조건
+## 3. Controls to specify before comparison
 
-아래는 조사에 따른 **설계 제안**이다. 기존 실행 config를 수정하거나 실제 검증한 것은 아니다.
+The following design is a **proposal** based on the review. Existing run configs were preserved and the proposal had yet to be tested at this stage.
 
-| 항목 | 공통으로 고정할 내용 | 모델마다 유지·기록할 차이 |
+| Item | Shared protocol | Model-specific details to preserve and document |
 |---|---|---|
-| Cohort | 동일 Velmeshev ASD/Control donor·sample·cell ID, epilepsy-only 포함 여부와 결측 처리 | 원 연구와 로컬 subset의 범위 차이 |
-| 분석 단위 | 동일 cell type, 가능하면 같은 region; neuron은 subtype 구성도 확인 | 각 type에서 평가 가능한 donor·세포 수 |
-| QC·원본 | 동일 QC 통과 cell 집합, 원본 counts 보존 | 추론 실패·입력 부족 cell과 제외 이유 |
-| Gene | Symbol↔Ensembl mapping·중복 합산·원본 gene universe를 고정 | Vocabulary·gene embedding coverage·token truncation |
-| 전처리 | 같은 raw counts에서 시작하고 변환 이력 저장 | 각 모델의 공식 정규화·rank encoding·likelihood 유지 |
-| 학습 정보 | 표현 학습에서 diagnosis 사용 여부, 허용 covariate, frozen/학습/추가 적응 구분 | 사전학습 지식·학습 비용과 supervised model의 label 양 |
-| 평가 분할 | 모든 sample/region을 donor 단위로 함께 배정; 같은 train/validation/test manifest | Dataset 학습 모델의 test-time 처리 |
-| 표현 | 비교할 layer·pooling·차원을 사전에 선택하고 고정 | scELMo aa/wa·GenePT 변형·LangCell CLS projection·biolord latent 성분 |
-| Downstream | 같은 classifier·scaling 규칙·튜닝 범위; fit은 train에만 | 학습 seed·추론 비용·원래 차원 |
-| Shift | 같은 donor 가중치·대조군·cell type·bootstrap/permutation 규칙 | 각 공간 내부 거리 및 null; raw norm으로 모델 순위 결정 금지 |
-| 공변량 | Capture/seq batch·region·age·sex·PMI·RIN 점검; 같은 조정 및 민감도 분석 | 완전 confounding이면 구분 불가로 명시 |
-| 해석 | 같은 pseudobulk/DEG/pathway reference 및 version | 같은 자료의 DEG 일치는 탐색적 근거; 외부 검증과 구분 |
+| Cohort | Use the same Velmeshev ASD and Control donor, sample, and cell IDs. Define epilepsy-only inclusion and missing-data handling | Differences between the original study and the local subset |
+| Unit of analysis | Compare within a cell type and region where possible. Check neuronal subtype composition | Eligible donor and cell counts by type |
+| QC and original input | Use the same cells passing QC and preserve original counts | Inference failures, cells with insufficient input, and reasons for exclusion |
+| Gene universe | Freeze the symbol-to-Ensembl mapping, duplicate aggregation, and original gene universe | Vocabulary, gene embedding coverage, and token truncation |
+| Preprocessing | Start from the same raw counts and save the transformation history | Retain each model's official normalization, rank encoding, or likelihood |
+| Training information | Specify use of diagnosis labels, permissible covariates, and frozen, trained, or adapted representations | Pretraining, computational cost, and labels used by supervised models |
+| Evaluation splits | Keep all samples and regions from a donor in the same split and use one train/validation/test manifest | Test-time inference for models trained on the study dataset |
+| Representation | Prespecify the layer, pooling, and dimensionality used for evaluation | scELMo aa/wa, GenePT variant, LangCell CLS projection, and biolord latent components |
+| Downstream evaluation | Use the same classifier, scaling, and tuning scope, with fitting restricted to training data | Training seed, inference cost, and original dimensionality |
+| Shift | Use the same donor weights, controls, cell types, and bootstrap/permutation rules | Distances and null distributions are specific to each embedding space. Raw norms do not determine model rankings |
+| Covariates | Check capture or sequencing batch, region, age, sex, PMI, and RIN. Apply the same adjustment and sensitivity analyses | State when complete confounding prevents attribution |
+| Interpretation | Use the same pseudobulk, DEG, and pathway references and versions | DEG concordance in the same cohort is exploratory. Independent validation is a separate result |
 
-같은 데이터셋을 사용한다는 이유로 네 모델에 같은 log-normalized X나 HVG 2,000개를 강제하지 않는다.
-대신 기본 분석은 공식 입력을 보존하고, **공통 유전자 교집합 분석을 보조 민감도 분석**으로 수행한다.
-공통 gene 비교에서도 LangCell의 cell별 token 제한까지 같아지는 것은 아니다.
+Starting from the same counts allows the models to retain their official preprocessing rather than imposing a common log-normalized X or 2,000-HVG input. Use the **intersection of supported genes for a secondary sensitivity analysis**. LangCell's per-cell token limit still applies in that analysis.
 
-scELMo와 GenePT-w에 동일 gene embedding 파일·집계·정규화를 쓰면 계산이 같거나
-매우 유사해질 수 있다. scELMo의 LLM 생성 gene 설명과 GenePT의 NCBI 설명 등 **실제 자산과
-계산 차이를 확인한 후** 서로 다른 모델 결과로 보고한다.
+scELMo and GenePT-w can produce identical or very similar results if the gene embeddings, aggregation, and normalization are the same. Verify the actual assets and computation, including scELMo's LLM-generated descriptions and GenePT's NCBI descriptions, before reporting them as separate model outcomes.
 
-## 4. 이번 파일럿의 공통 평가안
+## 4. Proposed common evaluation
 
-### 4.1 먼저 볼 것은 관찰 ASD–Control shift
+### 4.1 Observed ASD–Control shift as the primary task
 
 ```text
-공통 counts + donor/cell-type metadata
-    → 모델별 입력 처리
-    → 고정된 representation 추출 또는 명시한 학습
-    → donor × cell type별 평균 embedding
-    → 같은 평가 규칙으로 질환 구분·shift 재현성·공변량 영향 비교
+Common counts and donor/cell-type metadata
+    → Model-specific input processing
+    → Extract a frozen representation or train as specified
+    → Average embeddings per donor × cell type
+    → Compare disease discrimination, shift reproducibility, and covariate effects
+      with the same evaluation rules
 ```
 
-Cell type c, donor d에 대해 `m[d,c] = mean(cell embeddings)`를 계산하고,
-`Δ[c] = mean_ASD(m[d,c]) − mean_Control(m[d,c])`로 donor를 균형 있게 반영한다.
-별도 학습 공간·별도 모델의 Δ 벡터끼리는 직접 cosine을 계산하지 않는다.
+For cell type c and donor d, calculate `m[d,c] = mean(cell embeddings)`. Define `Δ[c] = mean_ASD(m[d,c]) − mean_Control(m[d,c])` to give donors equal weight. Compute cosines only between vectors in the same embedding space.
 
-평가 우선순위 제안:
+Proposed evaluation priorities
 
-1. **질환 구분:** donor centroid에 같은 정규화+regularized logistic regression을 적용하고,
-   donor holdout의 balanced accuracy/AUROC와 불확실성을 보고한다. 표본이 부족한 type은 보류한다.
-2. **Shift 재현성:** 같은 고정 embedding 공간에서 donor subset 간 방향 일치, donor bootstrap,
-   모델 내부 null 대비 거리의 표준화 효과를 본다. 전체 공간을 다시 학습하면 축 정렬 없이 방향을 비교하지 않는다.
-3. **특이성:** 공변량만 쓰는 baseline, region/subtype 제한 및 공변량 조정 결과를 비교한다.
-   모델이 donor·나이·세포 구성 차이를 포착한 것인지 점검한다.
-4. **생물학적 일치:** 독립 donor 단위 pseudobulk DEG/pathway와 연결한다.
-   동일 자료에서의 일치는 탐색적 설명으로 표시한다.
+1. **Disease discrimination.** Apply the same scaling and regularized logistic regression to donor centroids. Report held-out donor balanced accuracy, AUROC, and uncertainty. Defer cell types with insufficient sample sizes.
+2. **Shift reproducibility.** In a fixed embedding space, compare direction agreement between donor subsets, assess donor-bootstrap variability, and standardize distances against the within-model null. A refitted space requires alignment before comparing directions.
+3. **Specificity.** Compare a covariate-only baseline, analyses restricted by region or subtype, and adjusted results. Check whether the representation captures differences in donor identity, age, or cell composition.
+4. **Biological concordance.** Compare the signal with independent donor-level pseudobulk DEGs and pathways. Label concordance within the same cohort as exploratory.
 
-Permutation은 세포가 아니라 donor 단위로 하고, region/batch 등으로 인한 교환 가능성도 확인한다.
-Bootstrap의 독립 단위도 donor다. UMAP은 공통 색상·seed·이웃 설정으로 시각화하되 순위 지표로 쓰지 않는다.
+Permute at the donor level and check exchangeability with respect to region, batch, and related factors. Donors are also the independent bootstrap unit. Use the same UMAP colors, seed, and neighborhood settings for visualization. Model rankings use quantitative evaluation metrics.
 
-### 4.2 학습 조건을 숨기지 않고 네 모델을 비교하는 방법
+### 4.2 Comparing the four models by training regime
 
-| 분석 | 포함 조건 | 보고할 의미 |
+| Analysis | Eligible setups | Interpretation |
 |---|---|---|
-| Diagnosis를 표현 학습에 사용하지 않는 비교 | scELMo/GenePT 고정 gene 표현, LangCell 고정 cell encoder; biolord는 disease를 known attribute로 넣지 않는 별도 학습 | 질환을 직접 가르치지 않은 상태에서의 신호; frozen/대상 데이터 학습은 구분 |
-| Supervised 비교 | scELMo adaptor·GenePT 추가 학습·LangCell fine-tuning·biolord disease conditioning을 사용할 경우 | 같은 train donor의 label만 허용하고 label·학습 예산·과제 차이를 명시 |
-| 모델별 후속 해석 | scELMo gene deletion, biolord attribute swap 등 | 기전 탐색용 모델별 분석; 같은 현상의 동일 score라고 순위화하지 않음 |
+| No diagnosis labels in representation training | Frozen scELMo or GenePT gene representations, frozen LangCell cell encoder, and a separately trained biolord representation without disease as a known attribute | Signal without direct disease supervision. Report frozen models separately from representations fitted on the target data |
+| Supervised comparison | scELMo adaptor, additional GenePT training, LangCell fine-tuning, or biolord disease conditioning | Use labels only from the common training donors. Document label use, training budget, and task differences |
+| Model-specific follow-up | scELMo gene deletion, biolord attribute swap, and related analyses | Mechanism exploration. Each model-specific analysis has its own estimand |
 
-특히 **biolord의 holdout 추론을 먼저 검증해야 한다.**
+**First verify held-out inference for biolord.**
 
-- 전체 cohort를 diagnosis 없이 학습한 뒤 downstream classifier만 donor 분할하면,
-  test donor의 발현은 표현 학습에 이미 쓰였다. 이는 transductive 탐색이며 완전히 새로운 donor 추론 성능이 아니다.
-- 엄격한 holdout 비교에는 train donor로 모델을 학습하고, test diagnosis를 사용하지 않는
-  새 cell latent 추론 절차가 필요하다. 고정 generator에서 입력 발현의 latent를 최적화하는 방식은
-  가능한 설계안이지만, 현재 구현·검증하지 않았으며 원논문의 기본 API로 제공된다고 주장하지 않는다.
-- 이 절차가 검증되기 전에는 biolord의 transductive 결과와 나머지 모델의 inductive 결과를
-  같은 조건의 일반화 점수로 순위화하지 않는다. 표에 조건과 미측정 항목을 남긴다.
+- Training a diagnosis-free representation on the entire cohort then splitting only the downstream classifier uses test-donor expression to fit representations. This is a transductive analysis.
+- A strict holdout comparison requires fitting the model on training donors and inferring latents for new cells without their diagnoses. One possible design is to optimize the input-expression latent with the generator fixed. This design remained unimplemented and unverified in this review, and availability through the published default API remained unverified.
+- Until then, report biolord's transductive results separately from the other models' inductive results, and mark the unmeasured quantities in the table.
 
-### 4.3 Gene deletion을 추가할 경우
+### 4.3 Additional gene-deletion experiment
 
-이번 공통 1차 평가는 관찰 shift다. 입력 gene 제거까지 비교하려면 별도 실험을 정의한다.
+The common primary evaluation concerns the observed shift. Use a separate protocol to compare removal of a gene input.
 
-- 모든 모델에 동일한 후보 gene·평가 cell·Control reference를 사용한다. 후보는 train 자료에서 정한다.
-- ASD cell만 변경할지 양 군을 변경할지, 원 counts에서 0으로 만들지 변환된 값에서 만들지 정한다.
-- Library size 재계산·재정규화·LangCell 재tokenization 규칙을 기록한다.
-- 발현량·검출률 등을 맞춘 무작위 gene 대조를 둔다.
-- biolord attribute swap은 gene deletion과 다른 개입이다. 네 모델의 같은 intervention으로 취급하지 않는다.
-- 원자료의 변화 민감도와 실제 유전자 억제의 생물학적 효과를 구분한다.
+- Use the same candidate genes, evaluation cells, and control reference across models. Select candidates using the training data.
+- Specify which groups are changed and whether expression is set to zero in raw counts or transformed values.
+- Record library-size recalculation, renormalization, and LangCell retokenization.
+- Include random gene controls matched for expression, detection rate, and other relevant features.
+- Report biolord attribute swaps as a separate intervention from gene deletion.
+- Evaluate input sensitivity separately from the biological effect of experimental gene suppression.
 
-## 5. 실행 전에 확정할 최소 결정
+## 5. Decisions required before running the benchmark
 
-1. 최종 donor·cell·region/subtype 목록과 공통 cell ID manifest.
-2. Diagnosis를 사용하지 않는 표현 분석을 주 분석으로 할지, supervised 비교도 할지.
-3. 네 모델의 자산·학습 방식·출력 성분·metadata 사용 조건.
-4. biolord의 새 cell 추론 가능성 및 transductive/inductive 결과 표시 방식.
-5. 공통 donor split, primary metric, 정규화/분류기 튜닝 규칙, 불확실성 산출 방식.
-6. Gene coverage·원본 gene universe와 공통 gene 보조 분석 규칙.
+1. Final donors, cells, regions, and subtypes, with a common cell-ID manifest.
+2. Whether the diagnosis-free representation analysis is primary and whether a supervised comparison will also be run.
+3. Each model's assets, training method, output components, and permitted metadata.
+4. Feasibility of new-cell inference in biolord and how to label transductive and inductive results.
+5. Common donor split, primary metric, scaling and classifier tuning rules, and uncertainty estimates.
+6. Gene coverage, original gene universe, and rules for the secondary shared-gene analysis.
 
-이 항목이 고정된 후 실제 벤치마크를 실행한다. 네 원논문의 서로 다른 score를 모아
-단일 순위표로 만드는 방식은 사용하지 않는다.
+Run the benchmark once these choices are fixed. The four published scores address different tasks and do not define a shared model ranking.
 
-## 6. 출처와 확인 한계
+## 6. Sources and limits of the review
 
-- scELMo: Patterns 2026 게재본 DOI `10.1016/j.patter.2025.101431`와 공식 notebook.
-- GenePT: 2024-12 온라인 출판/2025 권호의 DOI `10.1038/s41551-024-01284-6`,
-  출판사 Fig. 3 및 공개 보충자료. 게재본 유료 본문의 질환 학습 세부는 미확인.
-- LangCell: ICML 2024 PMLR 235, pp. 61159–61185의 PDF와 공식 전처리 코드.
-  초기 arXiv v1 설명과 함께 최종 학회 PDF의 해당 절·그림을 대조했다.
-- biolord: Nature Biotechnology DOI `10.1038/s41587-023-02079-x`의 공개 본문과 공식 source.
-- 로컬 code commit은 `LLM_pilot/configs/model_sources.json`에 기록한 버전을 사용했다.
-- 확보한 보충 PDF·출판사 figure page·검토 notebook은 `LLM_pilot/reports/sources/`에 보존했다.
-  일부 출판사/PMC PDF endpoint는 접근 오류가 있었고, 읽지 못한 보충절의 세부는 추정하지 않았다.
+- scELMo. Published in Patterns in 2026, DOI `10.1016/j.patter.2025.101431`, with the official notebook.
+- GenePT. Published online in 2024-12 and in the 2025 issue, DOI `10.1038/s41551-024-01284-6`. The review used the publisher's Fig. 3 and public supplement. The disease-training details in the paywalled main text remain unverified.
+- LangCell. ICML 2024, PMLR 235, pp. 61159–61185, and the official preprocessing code. The relevant sections and figures in the final conference PDF were checked alongside the initial arXiv v1 description.
+- biolord. Public Nature Biotechnology paper, DOI `10.1038/s41587-023-02079-x`, and official source.
+- The local code revisions are recorded in `LLM_pilot/configs/model_sources.json`.
+- The supplementary PDFs, publisher figure pages, and notebook reviewed at the time were archived under `LLM_pilot/reports/sources/`. Some publisher or PMC PDF endpoints were inaccessible. Details from the unavailable sections remain unverified.
 
-이 보고서의 공통 평가안과 통제 제안은 위 근거를 바탕으로 한 **이번 연구의 설계 판단**이다.
-원논문 네 편이 같은 donor-level ASD benchmark를 이미 수행했다는 뜻은 아니다.
+The common benchmark and controls proposed here are the project's interpretation of that evidence. The four publications provide separate precedents for the proposed donor-level ASD benchmark.

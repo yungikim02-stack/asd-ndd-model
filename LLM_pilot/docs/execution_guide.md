@@ -1,118 +1,74 @@
-# LLM 파일럿 실행 안내
+# Running the LLM pilot
 
-> 과거 my_* 실행 경로는 이력 설명이다. 현재 없는 산출물은 링크 대신 경로로 표기했다.
-> 현재 보존된 분석 결과는 LLM 안내의 결과 링크를 사용한다.
+> The `my_*` run paths are historical examples. Paths for outputs outside this checkout are shown as text. Follow the results links in the LLM overview for available outputs.
 
-전체 연구 방향은 Research_Master_Handoff.md를 우선 읽는다.
-핵심은 expression·text·gene graph·chemical prior에 대한 여러 대조실험을 거쳐
-세포 상태 및 perturbation 반응 예측 pipeline과 모델을 개발하는 것이다.
+The overall study direction is described in Research_Master_Handoff.md. The project develops pipelines and models for predicting cell states and perturbation responses by comparing expression, text, gene-graph, and chemical priors.
 
-기존 구현은 scELMo, GenePT, LangCell, biolord 초기 ASD/NDD 파일럿의 입력 준비·모델 실행·donor 평가 pipeline이다.
-GenePT/scELMo/PCA/LangCell/biolord는 Velmeshev2019와 Dup15q 전체 세포의 실행 기록이 있다.
-각 비교의 평가 가능 여부와 제외 사유는 분석 폴더의 보고서를 확인한다.
-Text·graph·chemical 전체 조합과 perturbation transition 모델 개발은 후속 작업이다. 이전 인계서는 `Common/handoffs/archive/`에 보존했다.
+The initial ASD/NDD pilot implements input preparation, model execution, and donor-level evaluation for scELMo, GenePT, LangCell, and biolord. Runs were recorded for GenePT, scELMo, PCA, LangCell, and biolord on the full Velmeshev2019 and Dup15q cohorts. The analysis reports document eligibility and reasons for excluding specific comparisons. Combining text, graph, and chemical priors and modeling perturbation transitions were planned as follow-up work. Earlier handoff notes were archived in `Common/handoffs/archive/`.
 
-**현재 코드의 입력 → 전처리 → 모델 → 평가 흐름과 각 스크립트·함수의 역할은
-[분석환경·코드 해설](analysis_pipeline_walkthrough.md)에 정리했다.**
-`my_genept1`의 실제 실행 조건을 예로 들고, 구현된 기능과 다음 실험 설계안을 구분한다.
+The walkthrough covers **the current workflow from inputs through preprocessing, model execution, and evaluation**, including the roles of the scripts and functions. It uses the settings from `my_genept1` and distinguishes implemented features from proposed experiments. [Analysis and code walkthrough](analysis_pipeline_walkthrough.md)
 
-현재 파일럿의 원논문별 분석 절차와 사전 통제 조건은
-[네 모델 원논문 검토 및 비교 설계](original_paper_shift_pipelines_20261106.md)에 정리했다.
+A separate review describes the published analysis procedures and experimental controls for the four models. [Published pipelines and comparison design](original_paper_shift_pipelines_20261106.md)
 
-Velmeshev2019·Dup15q의 공통 전처리, 세 가지 pooling/정규화 조건, 주·보조 지표와 채택·보류 기준은
-파일럿 전처리·평가 설계 v0.1에 정리했다.
-2026-11-10부터 `20/30 --protocol <YAML> --dataset <key>`로 공통 전처리와 주분석 평가를 적용할 수 있다.
-설계 전체의 보조 검정·판정 규칙은 아직 구현하지 않았다. 기존 native 실행에는 `--protocol`을 넣지 않는다.
-기존 원본용 명세는 `Common/data/metadata/pilot_protocol_v01/`, 현재 singlet용 명세는
-`Common/data/metadata/pilot_protocol_singlets_v01/`에 있다.
+The pilot preprocessing and evaluation design v0.1 specifies common preprocessing for Velmeshev2019 and Dup15q, three pooling and normalization conditions, primary and secondary metrics, and criteria for retaining or deferring results. Since 2026-11-10, `20/30 --protocol <YAML> --dataset <key>` has supported common preprocessing and the primary evaluation. The remaining supplemental tests and decision rules were outside the implemented scope. Existing native runs omit `--protocol`. The original-data specification is under `Common/data/metadata/pilot_protocol_v01/`, and the singlet specification is under `Common/data/metadata/pilot_protocol_singlets_v01/`.
 
-## 공통 전처리로 새 분석 실행
+## Run a new analysis with common preprocessing
 
 ```bash
 cd '/workspace/asd-ndd-model'
 source Common/scripts/01_environment/activate.sh analysis
 
-# 실제 적용할 cohort·유전자·분할을 확인한다. 모델은 실행하지 않는다.
+# Check the cohort, genes, and split without executing a model.
 python LLM_pilot/scripts/02_embedding/run_analysis.py --model genept \
   --protocol Common/configs/pilot_protocol_singlets_v01.yaml \
   --dataset velmeshev --plan-only
 
-# 공통 조건 PP1을 적용해 새 분석 폴더에 embedding·주분석 평가·그림을 저장한다.
+# Apply PP1 and save embeddings, the primary evaluation, and figures to a new directory.
 python LLM_pilot/scripts/02_embedding/run_analysis.py --model genept \
   --protocol Common/configs/pilot_protocol_singlets_v01.yaml \
   --dataset velmeshev --preprocessing-condition PP1 \
   --output LLM_pilot/results/analyses/velmeshev_common_genept_PP1
 ```
 
-입력은 YAML에서 읽는다. 다른 입력을 쓰려면 YAML 사본의 `datasets.<key>.input`과
-`metadata_directory`를 새 경로로 지정한다. 메타데이터가 없으면 `07`을 자동 실행해 고정한다.
-기존 명세의 입력·설정·유전자·분할이 바뀌면 중단한다.
+The runner reads input paths from the YAML. To use different inputs, make a copy of the YAML and set `datasets.<key>.input` and `metadata_directory` to the new paths. If metadata is missing, the runner invokes `07` to generate and freeze it. It stops if the inputs, settings, genes, or splits in an existing specification have changed.
 
-- 현재 singlet 주분석: 공통 symbol 22,838개, Velmeshev PFC 12,608세포·21 donor(ASD 12/control 9),
-  Perez 150 DIV 10,148세포·6 line. 세 anchor를 모두 충족하는 그룹과 해당 anchor 세포를 선택한다.
-- Perez는 `--dataset dup15q`, 모델은 `--model scelmo/langcell/pca/biolord`로 바꾼다.
-- GenePT/scELMo는 PP0=`aa`, PP1=`wa`, PP2=`wa` 후 세포별 L2를 지원한다. PP1이 기본이다.
-  모두 중복 raw count 합산 후 원래 전체 library size로 CP10K·log1p를 계산한다.
-- LangCell/PCA/biolord에는 `--preprocessing-condition`을 지정하지 않는다.
-  LangCell은 같은 cohort에서 공식 tokenizer와 native gene vocabulary를 유지한다.
-- `30 --protocol --model pca`는 split별 훈련 그룹에서 HVG·PCA를 fit한다.
-  단일 전역 PCA H5AD 대신 `artifacts/<split>/`에 transform과 분할 기록을 저장한다.
-  `20 --protocol --model pca`로 embedding만 만들면 전체 선택 cohort에서 학습한 descriptive PCA다.
-- Biolord는 같은 cohort의 transductive 참고 분석이다. 모든 모델의 후단 평가는 YAML의 명시적 분할을 사용한다.
-- 이 경로는 **공통 전처리 + split 안의 AUROC/BA 주평가**다. Bootstrap CI·shift 순열·QC-only 대조 등은
-  아직 계산하지 않으며 전체 프로토콜 완료로 표시하지 않는다.
+- The singlet primary analysis uses 22,838 shared gene symbols, 12,608 Velmeshev PFC cells from 21 donors (12 ASD, 9 controls), and 10,148 Perez 150 DIV cells from 6 lines. It selects groups that meet all three anchor criteria and retains cells from those anchors.
+- Use `--dataset dup15q` for Perez. The alternative model options are `--model scelmo/langcell/pca/biolord`.
+- GenePT and scELMo support PP0=`aa`, PP1=`wa`, and PP2=`wa` followed by per-cell L2 normalization. PP1 is the default. All conditions sum duplicate-gene raw counts, then calculate CP10K and log1p using the original full library size.
+- Omit `--preprocessing-condition` for LangCell, PCA, and biolord. LangCell uses the official tokenizer and native gene vocabulary on the same cohort.
+- `30 --protocol --model pca` fits HVG selection and PCA on the training groups in each split. It saves transforms and split records in `artifacts/<split>/`. Running `20 --protocol --model pca` to produce embeddings alone fits a descriptive PCA on the full selected cohort.
+- Biolord is a transductive reference on the same cohort. Downstream evaluation uses the splits explicitly specified in YAML for every model.
+- This workflow covers **common preprocessing and the within-split primary AUROC/BA evaluation**. Bootstrap confidence intervals, shift permutations, and QC-only controls remain outside this workflow.
 
-기존 `LLM_pilot/results/analyses/*_singlets_*`와 `disease_signal_v1/run_001`은 native 경로의 기존 결과다.
-새 공통 조건으로 재계산한 결과와 구분한다. 자세한 적용 범위는
-공통 전처리 실행 안내에 있다.
+The existing `LLM_pilot/results/analyses/*_singlets_*` and `disease_signal_v1/run_001` runs use the native preprocessing workflow. Keep them separate from runs under the common protocol. See the common preprocessing guide for the implementation scope.
 
-**2026-11-10 공통 조건 PP1 재실행 완료:** 두 데이터셋×5모델의 주 AUROC/BA를 새 결과 폴더에 저장했다.
-통합 결과·해석·결론,
-모델 비교표,
-검증 기록 133/133을 참고한다.
-실제 저장소는 `/inputs/research-storage/common_protocol_20261110/run_001`이다.
-GenePT/scELMo는 공통 gene PP1을 새로 계산했고, PCA는 39개 훈련 split에서 다시 fit했으며 biolord는
-각 cohort에서 50 epoch 학습했다. LangCell은 count/checkpoint 해시가 일치하는 고정 embedding을 재사용하고 평가를 새로 수행했다.
-주 seed의 관찰값은 LangCell이 가장 높았지만, Velmeshev는 seed별 순위 변화가 커 최종 우위로 해석하지 않는다.
-질환 축·입력 perturbation·Milo·CI/순열 검정은 이번 재실행 범위에 포함하지 않았다.
+**The common PP1 rerun finished on 2026-11-10.** Primary AUROC and BA for two datasets × five models were saved in a new run directory. The historical outputs include the integrated results and interpretation, the model comparison table, and a 133/133 verification record.
+The historical storage path is `/inputs/research-storage/common_protocol_20261110/run_001`.
+GenePT and scELMo recomputed PP1 on the shared genes, PCA was refitted on 39 training splits, and biolord trained for 50 epochs on each cohort. LangCell reused frozen embeddings with matching count and checkpoint hashes and was evaluated again.
+LangCell had the highest observed score for the primary seed. Velmeshev rankings varied substantially by seed, so that result alone does not establish overall superiority.
+This rerun covered the primary endpoints. Disease axes, input perturbation, Milo, confidence intervals, and permutation tests were outside its scope.
 
-같은 설정을 새로운 batch 폴더에서 실행할 때는 아래 명령을 사용한다.
+To rerun the same settings in a new batch directory, use the following commands.
 
 ```bash
 python LLM_pilot/scripts/02_embedding/run_protocol_batch.py --output /path/to/new_batch --workers 3
 python LLM_pilot/scripts/02_embedding/summarize_protocol_batch.py --input /path/to/new_batch
 ```
 
-## Singlet 5개 모델 비교 평가
+## Five-model comparison on singlets
 
-**2026-11-09 두 데이터셋 × 5개 모델의 비교 지표·Milo·그림·결과 검증을 완료했다.**
-두 데이터셋의 기존 singlet embedding에 동일한 평가 설정을 적용한다.
-네 모델과 PCA 기준선의 비교 결과는 데이터셋별로 저장한다.
+**The comparison metrics, Milo analysis, figures, and verification for two datasets × five models were completed on 2026-11-09.** The workflow applied the same evaluation settings to existing singlet embeddings. It saved results for four models and the PCA baseline separately by dataset.
 
-| 데이터셋 | 비교 보고서 | 지표 표 |
+| Dataset | Comparison report | Metrics table |
 |---|---|---|
-| Velmeshev singlets | 보고서 | 비교 지표 |
-| Perez singlets | 보고서 | 비교 지표 |
+| Velmeshev singlets | Historical report | Historical comparison metrics |
+| Perez singlets | Historical report | Historical comparison metrics |
 
-전체 분석 흐름, 지표별 계산·집계 단위와 **8개 figure의 결과·해석 범위**는
-Singlet 모델 비교 평가: 분석 절차와 Figure별 해설에 정리했다.
-기존 AUC 수치를 읽기 쉽게 재시각화하고, 저장된 Milo 표에서 영역/DIV별 보조 figure를 추가했다.
-보고서 6~7절에는 최종 결론과 마스터 핸드오프에 따른 추가 논의 사항·단기 실행 순서를 정리했다.
-학습 서버의 실행 환경과 모든 파일 위치를 절대경로로 적은 노션 게시용 본문도 준비했다.
-본문·Figure 8개 ZIP에는 게시할 PNG가 Figure 번호별로 들어 있다.
+The historical figure guide documents the workflow, calculation and aggregation units for the metrics, and the results and interpretation of **eight figures**. It replotted the existing AUC values and used the saved Milo tables for supplemental region- and DIV-level figures. Sections 6–7 of the report document the conclusions, discussion items, and near-term work identified in the master handoff. A companion publication draft listed the training environment and output locations. Its figure bundle contained eight PNGs numbered to match the text.
 
-산출물 검증은 Velmeshev 82/82,
-Perez 87/87를 통과했다.
-각 보고서에 지표 설명, donor 단위 AUC 구간, 공통 PFC/150 DIV cohort 분류,
-context·cell type별 거리 검정 및 Milo 표가 연결되어 있다.
-Milo 거리 계산의 벡터 구현은 원 구현과 logFC·p값·Spatial FDR가 동일함을 검증했다
-(검증 기록).
+Artifact verification passed 82/82 checks for Velmeshev and 87/87 for Perez. The reports include metric definitions, donor-level AUC intervals, classification of the common PFC or 150 DIV cohort, context- and cell-type-specific distance tests, and Milo tables. The vectorized Milo distance computation was checked against the original implementation and reproduced logFC, p-values, and Spatial FDR.
 
-평가 설정은 [evaluation_metrics_v1.yaml](../configs/evaluation_metrics_v1.yaml)에 있다.
-기존 분석 폴더를 보존하고 별도 비교 폴더에 kNN 순도, batch ASW, native donor AUROC,
-LODO/LPO, group 균형 E-distance·MMD·sliced Wasserstein 및 group 순열 검정, Milo 결과를 저장한다.
-거리·batch 지표는 영역/DIV 안에서 계산하며 3대3 line 검정은 20개 배정을 전수 평가한다.
-PCA/biolord의 transductive 성격과 모델별 native 전처리를 유지한 비교다.
+The historical analysis directories were preserved. Separate comparison directories contain kNN purity, batch ASW, native donor AUROC, LODO/LPO, group-balanced E-distance, MMD, sliced Wasserstein distance, group-level permutations, and Milo results. Distance and batch metrics are calculated within brain region or DIV. The 3-versus-3 line tests exhaustively evaluate all 20 label assignments. The comparison retains native preprocessing by model and the transductive fitting scope of PCA and biolord. [Evaluation settings](../configs/evaluation_metrics_v1.yaml)
 
 ```bash
 source Common/scripts/01_environment/activate.sh analysis
@@ -121,66 +77,55 @@ python LLM_pilot/scripts/03_comparison/summarize_comparison.py --input /path/to/
 python LLM_pilot/scripts/03_comparison/validate_comparison.py --input /path/to/new_comparison
 ```
 
-Perez는 `--dataset perez`로 실행한다. `24`는 5개 모델의 지표와 Milo를 계산하고,
-`25`는 같은 donor 재표집을 공유한 native macro AUC 구간·PCA 대비 차이,
-공통 주유형·동일 그룹의 PFC/150 DIV 분류 및 비교 그림을 추가한다.
-`26`은 모델 간 추출 세포·순열·BH 보정·기존 AUC 재현·Milo 결과를 검사해 `validation.json`에 기록한다.
-기록된 설정 그대로 중단된 계산을 재개할 때만 `24 --resume`을 사용한다.
-MiloR/edgeR는 `Common/envs/milo.yml`의 별도 R 환경을 사용하며 정확한 설치 버전은
-`Common/envs/milo.conda-explicit.txt`에 있다. Rscript 경로는 평가 YAML에 명시한다.
-비교 산출물은 여유 공간이 있는 `/inputs/research-storage/metrics_20261109/benchmarks/`에 저장하고
-위 프로젝트 경로는 해당 폴더로 연결한다.
+Use `--dataset perez` for Perez. `24` computes metrics and runs Milo for all five models.
+`25` adds native macro AUC intervals and contrasts against PCA using shared donor resamples. It also adds PFC or 150 DIV classification on the same groups and primary types and generates the comparison figures.
+`26` checks cell sampling across models, permutations, BH adjustment, reproduction of existing AUCs, and Milo results, then writes `validation.json`.
+Use `24 --resume` only to continue an interrupted run with the recorded settings.
+MiloR and edgeR use the separate R environment in `Common/envs/milo.yml`, with exact versions in `Common/envs/milo.conda-explicit.txt`. Set the Rscript path in the evaluation YAML.
+The historical comparison files were stored under `/inputs/research-storage/metrics_20261109/benchmarks/`, with symlinks from the project paths.
 
-## Singlet 전체 분석 — 2026-11-09
+## Full singlet analysis, 2026-11-09
 
-Dropbox의 singlet 버전으로 두 데이터 × 다섯 모델, 총 10개 분석을 완료했다.
-Velmeshev는 **99,634세포·31 donor·17개 cell type**, Perez는
-**97,412세포·6 iPSC line·10개 평가 가능 cell type**을 사용했다.
+The archived singlet inputs were used for two datasets × five models, for ten completed analyses.
+Velmeshev used **99,634 cells from 31 donors and 17 cell types**. Perez used **97,412 cells from 6 iPSC lines and 10 evaluable cell types**.
 
-| 모델 | Velmeshev singlets | Perez singlets |
+| Model | Velmeshev singlets | Perez singlets |
 |---|---|---|
-| biolord | 보고서 | 보고서 |
-| GenePT | 보고서 | 보고서 |
-| LangCell | 보고서 | 보고서 |
-| PCA | 보고서 | 보고서 |
-| scELMo | 보고서 | 보고서 |
+| biolord | Historical report | Historical report |
+| GenePT | Historical report | Historical report |
+| LangCell | Historical report | Historical report |
+| PCA | Historical report | Historical report |
+| scELMo | Historical report | Historical report |
 
-모든 singlet의 모든 count와 유전자 정의가 기존 원본과 같음을 검증했다.
-GenePT/scELMo/LangCell은 고정된 세포별 embedding을 재사용했으며, 모든 분류·shift·UMAP은 새로 계산했다.
-PCA/biolord는 singlet에서 HVG와 표현을 새로 학습했고 biolord는 50 epoch를 완료했다.
-재사용 분석의 소요 시간은 최초 encoder 계산 비용과 구분한다(`original_extraction_runtime_seconds` 참고).
+All singlet counts and gene definitions were verified against the original inputs.
+GenePT, scELMo, and LangCell reused frozen per-cell embeddings. Classification, shift metrics, and UMAPs were recomputed.
+PCA and biolord fitted HVGs and representations on the singlets. Biolord completed 50 epochs.
+When embeddings are reused, distinguish analysis time from the initial encoder cost recorded in `original_extraction_runtime_seconds`.
 
-전체 singlet·원래 주석을 사용하고 `a retained iPSC line`를 포함했다. 기존 donor/line fold를 고정했으며,
-깊이 점검을 위해 `log1p_total_counts`를 공변량에 추가했다. 점 면적은 2다.
-뇌 조직은 모델당 그림 12개, 오가노이드는 모델당 11개로 **총 115개 그림**을 검증했다.
-입력·저장 위치는 데이터 안내, 실제 명령과 검증 기록은
-batch 계획,
-완료 요약,
-파일 검증에 있다.
-모델별 원래 지표를 모은 분류 표와
-shift 표도 저장했다.
-표의 AUROC는 현재 실행기의 pooled OOF 방식이며, CI는 고정 OOF 예측의 bootstrap 구간이다.
+The runs used all singlets, retained the original annotations and the iPSC line described in the run record, and froze the existing donor or line folds. The depth sensitivity check included `log1p_total_counts` as a covariate. Plot point area was 2.
+The verification covered **115 figures**, with 12 per brain-tissue model and 11 per organoid model.
+The historical files include the input and storage notes, batch plan, completion summary, file verification, and per-model classification and shift tables.
+The tables use pooled OOF AUROC under the current runner, with confidence intervals from bootstrapping the fixed OOF predictions.
 
-## 모델 파일 준비 상태 — 2026-11-06
+## Model asset readiness, 2026-11-06
 
-**공식 코드·패키지뿐 아니라 gene embedding과 LangCell 사전학습 가중치도 다운로드했다.**
+**The official code and packages, gene embeddings, and pretrained LangCell weights were downloaded.**
 
-| 모델 | 다운로드·학습 준비 | 실제 데이터 동작 검증 |
+| Model | Assets and training setup | Smoke test on real inputs |
 |---|---|---|
-| scELMo | GPT-3.5 gene 설명 embedding 준비 | 32세포 → 1,536차원 embedding |
-| GenePT-w | NCBI gene embedding 준비, 공식 archive MD5 일치 | 32세포 → 1,536차원 embedding |
-| LangCell | Cell/text encoder·projection·matching head·tokenizer 준비 | 4세포 → 256차원 embedding, text/matching 추론 |
-| biolord | 데이터별 학습 환경 준비; 재사용할 범용 pretrained 파일을 가정하지 않음 | 32세포 CPU 1 epoch 학습·latent 추출·가중치 저장/재로딩 |
+| scELMo | GPT-3.5 embeddings of gene descriptions | 32 cells → 1,536-dimensional embeddings |
+| GenePT-w | NCBI gene embeddings with an MD5 matching the official archive | 32 cells → 1,536-dimensional embeddings |
+| LangCell | Cell and text encoders, projections, matching head, and tokenizer | 4 cells → 256-dimensional embeddings, plus text and matching inference |
+| biolord | Environment for fitting to each dataset. The workflow does not assume reusable general pretrained weights | 32 cells, one CPU training epoch, latent extraction, and saving and reloading weights |
 
-파일 위치·공식 출처·검사 결과는 모델 파일 안내를 참고한다.
-이 검증은 동작 확인용이며 전체 cohort의 성능 평가가 아니다.
-특히 `LLM_pilot/results/readiness/biolord_execution_only/`의 가중치는 본 분석에 재사용하지 않는다.
+The model asset notes record file locations, official sources, and check results.
+These smoke tests verify execution. Performance on the full cohorts is evaluated separately. The weights under `LLM_pilot/results/readiness/biolord_execution_only/` were reserved for the execution check.
 
-## 전체 데이터 실행 결과 — 2026-11-08
+## Full-data runs, 2026-11-08
 
-아래 요청 분석은 embedding 생성·평가·figure 저장과 파일 검증까지 완료했다.
+The following runs completed embedding extraction, evaluation, figure generation, and file verification.
 
-| 분석 폴더 | 입력 데이터 | 세포 수 | 분류 완료 cell type | 그림 수 |
+| Analysis directory or report | Input dataset | Cells | Cell types evaluated for classification | Figures |
 |---|---|---:|---:|---:|
 | `../results/analyses/my_langcell/report.md` | Velmeshev2019 | 104,559 | 17 | 12 |
 | `../results/analyses/my_biolord/report.md` | Velmeshev2019 | 104,559 | 17 | 12 |
@@ -188,38 +133,29 @@ shift 표도 저장했다.
 | `../results/analyses/my_pca1/report.md` | Dup15q Organoids | 106,302 | 10 | 11 |
 | `../results/analyses/my_biolord1/report.md` | Dup15q Organoids | 106,302 | 10 | 11 |
 
-각 데이터셋에서 기존 GenePT 결과와 동일한 전체 세포·분할을 사용했다.
-biolord는 질환 label을 넣지 않고 전체 제공 세포에서 50 epoch 학습한 unknown latent다.
-Dup15q 세 분석은 `my_genept1`과 같은 세포주 단위 fold·공변량·최소 조건당 3세포주 기준을 사용했다.
-기존 `my_scelmo1`의 최소 5그룹 설정과 평가 제외 결과는 그대로 보존했다.
-실행 명령·상태·무결성 검사는 batch 실행 기록,
-완료 요약,
-파일 검증에 있다.
+Each dataset used the same full cell set and splits as its existing GenePT run.
+Biolord's unknown latent was fitted for 50 epochs on all supplied cells with diagnosis labels withheld from the model.
+The three Dup15q runs used the same line-level folds, covariates, and minimum of three lines per condition as `my_genept1`.
+The historical `my_scelmo1` run retains its original five-group minimum and exclusion decisions.
+The historical batch log, completion summary, and file verification record the commands, status, and checks.
 
-## 시작: 터미널에서 입력 데이터 검증
+## Start by validating input data in the terminal
 
-`Common/scripts/02_data/dataset_validation.py`는 **H5AD의 필수 metadata·count 값이 분석 입력 조건에 맞는지,
-donor 단위 교차검증 분할을 만들 수 있는지** 확인한다. 실제 검사 항목은 다음과 같다.
+`Common/scripts/02_data/dataset_validation.py` checks whether the **metadata and count values in an H5AD satisfy the input contract and support donor-level cross-validation**.
 
-| 검사 대상 | 통과 조건 |
+| Check | Requirement |
 |---|---|
-| 파일·count 위치 | H5AD를 읽을 수 있고, 지정한 count layer가 존재해야 한다. `--counts-layer X`이면 `.X`를 검사한다. |
-| 필수 metadata | `.obs`에 donor·condition·cell type 열이 서로 다른 이름으로 존재하고, 세 열 모두 결측값·빈 문자열이 없어야 한다. |
-| 세포·유전자 ID | `.obs_names`(cell ID)와 `.var_names`(gene ID)가 각각 고유해야 한다. 별도의 `gene_symbol` 열 중복 여부는 검사하지 않는다. |
-| 조건 label | condition이 최소 2개여야 하며, 같은 donor ID에 서로 다른 condition이 지정되어 있으면 안 된다. |
-| Count 값 | 선택한 행렬 **전체**를 1,024세포씩 검사한다. NaN·무한대·음수가 없어야 하고, 모든 값이 정수와 절대 오차 `1e-6` 이내여야 한다. |
-| Donor 분할 가능 여부 | `--folds`는 2 이상이고, 각 condition의 고유 donor ID 수가 fold 수 이상이어야 한다. 조건 비율을 고려해 donor마다 하나의 fold를 배정한다. |
+| File and count location | The H5AD is readable and the selected count layer exists. `--counts-layer X` checks `.X`. |
+| Required metadata | Separate donor, condition, and cell-type columns exist in `.obs`, and none has missing or empty values. |
+| Cell and gene IDs | `.obs_names` (cell IDs) and `.var_names` (gene IDs) are each unique. This check does not validate duplicates in a separate `gene_symbol` column. |
+| Condition labels | At least two conditions are present, and each donor ID has only one condition label. |
+| Count values | Scan the **entire** selected matrix in chunks of 1,024 cells. Values must be finite, nonnegative, and within an absolute tolerance of `1e-6` of an integer. |
+| Donor split feasibility | `--folds` is at least 2 and the number of unique donor IDs per condition is at least the number of folds. Assign each donor one fold with condition ratios in mind. |
 
-통과하면 JSON에 세포·유전자·donor 수, 조건별 세포·donor 수, cell type별 세포 수와 검사 설정을 기록하고,
-TSV에 donor별 fold를 저장한다. `batch`·`brain_region`·`age`·`sex`는 **열 존재 여부만** 기록한다.
-검사에서 오류가 발견되면 중단하며, 입력 데이터를 수정하거나 세포·유전자를 제거하지 않는다.
+On success, the JSON records cell, gene, and donor totals, counts by condition and cell type, and the validation settings. The TSV records each donor's fold. For `batch`, `brain_region`, `age`, and `sex`, the JSON records **column presence only**.
+Validation errors stop execution before any modification to the inputs, cells, or genes.
 
-**검증 통과가 데이터 품질이나 질환 비교의 타당성을 보장하지는 않는다.**
-정수 형태만으로 raw counts의 출처를 증명할 수 없으므로 원자료 문서를 별도로 확인해야 한다.
-Donor ID가 실제 독립적인 사람인지, cell type annotation이 정확한지, batch·성별 등이 질환과 교란되는지는 검사하지 않는다.
-저품질 세포·doublet 제거, mitochondrial 비율 등의 QC, 모델별 유전자 매칭도 수행하지 않는다.
-또한 **donor×cell type당 최소 세포 수와 cell type별 조건당 최소 donor 수는 이후 평가 단계에서 확인**하며,
-이 스크립트는 전체 metadata의 donor 수만 확인한다.
+**Passing these checks establishes input format and split feasibility.** Confirm raw-count provenance in the source documentation. The validator does not establish donor independence, annotation accuracy, or the absence of confounding by batch or sex. QC for low-quality cells, doublets, and mitochondrial fractions and model-specific gene matching are separate steps. The minimum cell count per donor × cell type and the minimum donor count per condition within a type are evaluated downstream. This validator checks donor counts across the whole metadata table.
 
 ```bash
 cd '/workspace/asd-ndd-model'
@@ -229,35 +165,34 @@ python Common/scripts/02_data/dataset_validation.py \
   --output Common/reports/data/my_validation.json
 ```
 
-**`--input`에는 사용할 H5AD 경로, `--output`에는 원하는 결과 파일 경로·이름을 입력한다.**
-위 예에서는 `Common/reports/data/my_validation.json`과 `Common/reports/data/my_validation.donor_folds.tsv`가 생성된다.
-상대 경로는 명령을 실행한 현재 폴더 기준이고, 출력 폴더는 자동으로 만든다.
+Use **`--input` for the H5AD path and `--output` for the desired output file**.
+The example creates `Common/reports/data/my_validation.json` and `Common/reports/data/my_validation.donor_folds.tsv`.
+Relative paths are resolved from the working directory. Output directories are created automatically.
 
-경로를 명령에 넣지 않고 실행하면 터미널에서 차례로 입력받는다.
+When paths are omitted, the script prompts for them in the terminal.
 
 ```bash
 python Common/scripts/02_data/dataset_validation.py
 ```
 
 ```text
-입력 H5AD 파일 경로: Common/data/processed/velmeshev2019_original_counts.h5ad
-출력 JSON 파일 경로/이름: LLM_pilot/reports/내가정한이름.json
+Input H5AD path: Common/data/processed/velmeshev2019_original_counts.h5ad
+Output JSON path and filename: LLM_pilot/reports/my_validation.json
 ```
 
-출력 이름에 확장자가 없으면 `.json`을 붙인다. 조건명은 `ASD/control`로 고정하지 않는다.
-기본 metadata 열은 `donor_id`, `condition`, `cell_type`이며, 다른 열 이름은
-`--donor-key`, `--condition-key`, `--cell-type-key`로 지정한다.
-Raw counts가 `.X`에만 있으면 `--counts-layer X`를 사용한다.
-각 condition의 고유 donor ID 수는 `--folds` 값(기본 3) 이상이어야 한다.
+A missing extension defaults to `.json`. Condition names can differ from `ASD/control`.
+Default metadata columns are `donor_id`, `condition`, and `cell_type`. Set alternative names with `--donor-key`, `--condition-key`, and `--cell-type-key`.
+Use `--counts-layer X` when raw counts are stored only in `.X`.
+Each condition needs at least `--folds` distinct donor IDs (default 3).
 
-이 스크립트는 `LLM_pilot/configs/benchmark.yaml`을 자동으로 읽지 않는다.
-환경 진단이 필요할 때는 `python Common/scripts/01_environment/check_environment.py`를 별도로 실행한다.
+The script does not read `LLM_pilot/configs/benchmark.yaml` automatically.
+For environment diagnostics, run `python Common/scripts/01_environment/check_environment.py` separately.
 
-## 모델 실행부터 평가까지
+## From model execution to evaluation
 
-**`LLM_pilot/scripts/02_embedding/run_analysis.py` 한 번으로 embedding 생성 → donor 평가 → 그림·표·보고서 저장까지 실행한다.**
-`--input`은 원 count H5AD, `--output`은 **분석 폴더 이름**이다. 생략하면 터미널에서 입력받는다.
-한 분석에 한 폴더를 사용하며, 기존 결과가 있는 폴더는 덮어쓰지 않는다.
+**One invocation of `LLM_pilot/scripts/02_embedding/run_analysis.py` generates embeddings, evaluates donors, and saves figures, tables, and a report.**
+`--input` is the raw-count H5AD and `--output` is the **analysis directory**. The runner prompts for either argument if omitted.
+Use one directory per analysis. The runner preserves directories containing existing results.
 
 ```bash
 source Common/scripts/01_environment/activate.sh analysis
@@ -267,12 +202,11 @@ python LLM_pilot/scripts/02_embedding/run_analysis.py \
   --output LLM_pilot/results/analyses/my_genept
 ```
 
-처음 실행하는 소규모 파일럿은 `--max-cells 8192`를 추가한다. 생략하면 전체 세포를 사용한다.
-256세포처럼 작은 표본에서는 donor×cell type별 세포 수가 부족하여 평가가 대부분 제외될 수 있다.
-동일 입력·seed·max-cells 값이면 같은 세포를 사용한다. 전체 입력의 donor 분할을 추출 전에 고정한다.
+For an initial small pilot, add `--max-cells 8192`. Omitting it uses all cells.
+A sample of 256 cells can leave too few cells per donor × cell type for most evaluations.
+The same input, seed, and max-cells value select the same cells. Donor splits are fixed on the full input before sampling.
 
-모델만 바꿔 같은 분석을 실행할 수 있다. 모두 `analysis` 환경에서 시작하며, LangCell/biolord 추출은
-실행기가 `models` 환경의 Python으로 실행하고, 평가는 `analysis` 환경에서 수행한다.
+To run the same workflow with a different model, start from the `analysis` environment. The runner uses Python from the `models` environment for LangCell or biolord extraction and returns to `analysis` for evaluation.
 
 ```bash
 python LLM_pilot/scripts/02_embedding/run_analysis.py --model pca \
@@ -287,70 +221,58 @@ python LLM_pilot/scripts/02_embedding/run_analysis.py --model biolord \
   --epochs 50
 ```
 
-LangCell/biolord의 GPU 사용은 `--device cuda:0` 등으로 명시한다. 기본값은 CPU다.
-자산이 없는 환경에서는 먼저 `python LLM_pilot/scripts/01_assets/download_model_assets.py`를 실행한다.
+LangCell and biolord default to CPU. Select a GPU explicitly, for example with `--device cuda:0`.
+If the required assets are missing, first run `python LLM_pilot/scripts/01_assets/download_model_assets.py`.
 
-### 분석 폴더 구성
+### Analysis directory layout
 
 ```text
 LLM_pilot/results/analyses/my_genept/
-├── report.md                       # 실행 결과·제외 사유·해석 범위: 먼저 읽을 파일
-├── analysis_config.json             # 모델/평가 입력 설정
-├── evaluation_config.json           # 실제 평가 설정
-├── run_manifest.json                # 완료/실패 상태 및 실행 명령
-├── embeddings/                      # 세포 embedding, donor centroid, shift 방향
+├── report.md                       # Results, exclusions, and interpretive limits
+├── analysis_config.json             # Model and evaluation input settings
+├── evaluation_config.json           # Settings used for evaluation
+├── run_manifest.json                # Completion or failure status and commands
+├── embeddings/                      # Cell embeddings, donor centroids, and shift directions
 │   ├── genept.h5ad
-│   ├── genept.run.json              # 자산 SHA-256·전처리·fit scope·계산 비용
+│   ├── genept.run.json              # Asset SHA-256, preprocessing, fit scope, and cost
 │   ├── genept.genes.tsv
 │   ├── donor_centroids.h5ad
-│   └── disease_directions.npz       # 평가 가능한 cell type이 있을 때
-├── figures/                         # UMAP, 세포 구성, donor ROC, shift 재현성
-├── tables/                          # 지표·OOF 예측·fold·공변량·permutation·민감도
-├── metrics/evaluation.json          # 지표와 한계를 포함한 구조화 결과
-└── LLM_pilot/logs/                            # 모델/평가 실행 로그와 명령
+│   └── disease_directions.npz       # When any cell type is evaluable
+├── figures/                         # UMAP, cell composition, donor ROC, shift reproducibility
+├── tables/                          # Metrics, OOF predictions, folds, covariates, permutations, sensitivity
+├── metrics/evaluation.json          # Structured metrics and limitations
+└── LLM_pilot/logs/                            # Model and evaluation logs and commands
 ```
 
-biolord 학습 가중치는 같은 분석 폴더의 `embeddings/biolord.biolord_model/`에 저장한다.
-결과 H5AD는 embedding 전용이며 gene expression 파일이 아니다. 원 count는 입력 파일에 보존한다.
+Biolord weights are saved to `embeddings/biolord.biolord_model/` within the analysis directory.
+The result H5AD contains embeddings. The original counts are retained in the input file.
 
-### 어떤 평가를 하는가
+### Evaluation outputs
 
-- **Cell type별 donor holdout 분류:** donor 평균 embedding으로 L2 logistic regression을 평가한다.
-  Balanced accuracy·AUROC와 donor bootstrap 95% 구간, donor별 OOF 예측을 저장한다.
-- **공변량 민감도:** age·sex·region·batch·PMI·RIN 중 제공된 항목의 기준선과
-  train fold에서 공변량을 선형 보정한 embedding을 같은 fold로 비교한다. Scaling·imputation·보정·분류는 train donor에서만 fit한다.
-  Region/batch가 donor 안에서 여러 값이면 세포 비율, 숫자 항목은 donor 평균으로 집계한다.
-- **Disease shift:** donor 균형 centroid 차이, 모델 내부 donor-label permutation null,
-  donor bootstrap, 겹치지 않는 donor 절반의 방향 재현성, leave-one-donor-out 민감도를 계산한다.
-  Cell type 간 permutation p값에는 BH 보정값도 제공한다.
-- **그림과 기록:** condition·cell type·donor·batch·region·age·sex UMAP, 세포 구성·ROC·shift 그림,
-  공변량 overlap과 실행 비용을 저장한다. 그림의 PCA/UMAP은 분류 입력에 사용하지 않는다.
+- **Donor holdout classification by cell type.** Evaluate L2-regularized logistic regression on donor-mean embeddings. Save balanced accuracy, AUROC, donor-bootstrap 95% intervals, and donor-level OOF predictions.
+- **Covariate sensitivity.** Compare a baseline using the available age, sex, region, batch, PMI, and RIN variables with embeddings linearly adjusted for covariates in each training fold. Use the same folds for both. Fit scaling, imputation, adjustment, and classification on training donors only. Summarize multiple region or batch values within a donor as cell fractions and numeric covariates as donor means.
+- **Disease shift.** Calculate the difference of donor-balanced centroids, a within-model donor-label permutation null, donor-bootstrap estimates, direction agreement between disjoint halves of the donors, and leave-one-donor-out sensitivity. Report BH-adjusted permutation p-values across cell types.
+- **Figures and records.** Save UMAPs by condition, cell type, donor, batch, region, age, and sex, plus plots for composition, ROC, and shift. Record covariate overlap and run cost. PCA or UMAP coordinates generated for figures are excluded from classifier inputs.
 
-기본 기준은 **donor×cell type당 20세포 이상, 조건별 5 donor 이상**, 3-fold, bootstrap/permutation 각 1,000회다.
-기준에 못 미치거나 필터 후 고정 fold에 양 조건이 없으면 해당 항목을 제외하고 `tables/cell_type_status.tsv`에 사유를 남긴다.
-`--min-cells`, `--min-donors`, `--folds`, `--bootstrap`, `--permutations`, `--seed`로 실행 전에 지정한다.
-`LLM_pilot/configs/benchmark.yaml`은 자동으로 읽지 않으며 실제 설정은 각 분석 폴더에 저장한다.
+The defaults require **at least 20 cells per donor × cell type and 5 donors per condition**, with 3 folds and 1,000 bootstrap and 1,000 permutation draws. When an eligibility threshold fails or an existing fold loses one of its conditions after filtering, record the exclusion in `tables/cell_type_status.tsv`.
+Set `--min-cells`, `--min-donors`, `--folds`, `--bootstrap`, `--permutations`, and `--seed` before running. The runner saves the actual settings in each analysis directory and does not load `LLM_pilot/configs/benchmark.yaml` automatically.
 
-`--region PFC` / `--region ACC`로 한 뇌 영역 안에서 분석할 수 있다. 기본은 제공된 영역 전체를 사용하고
-영역 구성 차이를 공변량에 포함한다. 사용자 metadata는 `--donor-key`, `--condition-key`, `--cell-type-key`,
-`--region-key`, `--control-label`, `--disease-label`로 지정한다. `--covariates`와 `--numeric-covariates`로 공변량도 바꿀 수 있다.
-새 모델과 같은 donor 분할을 강제하려면 `--folds-file LLM_pilot/results/analyses/my_genept/tables/donor_folds.tsv`를 사용한다.
+Use `--region PFC` or `--region ACC` for a single brain region. The default uses all provided regions and adjusts for region composition.
+Specify metadata with `--donor-key`, `--condition-key`, `--cell-type-key`, `--region-key`, `--control-label`, and `--disease-label`. Set covariates with `--covariates` and `--numeric-covariates`.
+To reuse donor splits for another model, set `--folds-file LLM_pilot/results/analyses/my_genept/tables/donor_folds.tsv`.
 
-Permutation은 **공변량으로 층화하지 않은 탐색 분석**으로 donor label 교환 가능성을 전제한다.
-완전한 범주형 교란이 감지되면 해당 cell type의 p값을 생략한다. 선형 보정 결과도 질환 특이성의 증명은 아니다.
-Norm bootstrap 구간은 유의성 검정이 아니며, 예측 구간은 고정 OOF 예측의 재표집으로 학습 변동 전체를 반영하지 않는다.
-Raw shift norm이나 UMAP 분리만으로 모델 순위를 만들지 않는다. DEG/pathway·외부 데이터 재현성·integration 평가는 후속 단계다.
+Permutations are **exploratory and unstratified by covariates** and assume exchangeable donor labels. The pipeline withholds a cell type's p-value if it detects complete categorical confounding. Linear adjustment alone cannot establish disease specificity.
+Bootstrap intervals for norms describe variability, while prediction intervals resample fixed OOF predictions and omit variation from refitting.
+Interpret shift norms and UMAP separation within their respective spaces. DEG and pathway analyses, external replication, and integration evaluation were planned as follow-up work.
 
-현재 GenePT-w 기본은 `aa`, scELMo는 `wa` pooling이며 동일 ID count를 합친 뒤 CP10K·log1p를 적용한다.
-공식 gene prior를 고정한 표현이며 질환 adaptor·fine-tuning까지 재현한 결과는 아니다.
-`--pooling`, `--normalization`, `--gene-column`, `--asset`으로 조건을 지정한다.
-LangCell은 원 count와 공식 rank tokenizer를 사용하고, PCA/biolord는 CP10K·log1p와 기본 2,000 HVG를 사용한다.
+GenePT-w uses `aa` pooling by default, and scELMo uses `wa`. Both sum duplicate-ID counts before CP10K and log1p transformation. They use frozen official gene priors. Disease adaptors and fine-tuning are outside this run's scope.
+Control the settings with `--pooling`, `--normalization`, `--gene-column`, and `--asset`.
+LangCell uses raw counts and the official rank tokenizer. PCA and biolord use CP10K and log1p with 2,000 HVGs by default.
 
-**PCA/biolord는 제공된 세포 전체에 fit하는 transductive 경로**이므로 downstream donor CV가
-encoder의 미관측 donor 일반화를 검증한 결과는 아니다. biolord의 기본 known attribute는 없으며
-필요하면 `--known-attributes cell_type` 등으로 지정한다. 질환 label을 representation에 넣은 결과는 독립 질환 검출 근거로 해석하지 않는다.
+**PCA and biolord are transductive in this workflow**, as they fit to all supplied cells. Downstream donor cross-validation therefore assesses the classification procedure conditional on those fitted representations.
+Biolord defaults to no known attributes. To supply one, use an option such as `--known-attributes cell_type`. Disease separation after providing the diagnosis label as an input is conditional on that label.
 
-### 이미 만든 embedding만 평가하기
+### Evaluate existing embeddings
 
 ```bash
 python Common/scripts/03_evaluation/evaluate_embeddings.py \
@@ -358,56 +280,47 @@ python Common/scripts/03_evaluation/evaluate_embeddings.py \
   --output LLM_pilot/results/analyses/my_existing_embedding
 ```
 
-기존 embedding은 보존하고 새 분석 폴더에 복사한다. 다른 encoder/integration 결과는
-`--embedding-key X_scVI` 등 `.obsm` key를 지정하여 같은 평가에 연결할 수 있다.
-외부 embedding에 fit scope 기록이 없으면 `unknown`으로 보고하며 encoder 일반화 근거로 해석하지 않는다.
-UMAP 계산을 생략하려면 `--no-umap`으로 PCA 그림을 사용한다.
+The runner preserves the original embedding and copies it to the new analysis directory. Use an `.obsm` key such as `--embedding-key X_scVI` to evaluate an existing encoder or integration result.
+If the fit scope of an external embedding is undocumented, report it as `unknown`. Use `--no-umap` to generate PCA figures without computing UMAP.
 
-UMAP/PCA의 점 면적 기본값은 `2 pt²`이며 테두리 없이 그린다. `30`과 `21`에서
-`--point-size 0.25`처럼 지정할 수 있다. 범례 크기는 유지하고 점의 그리기 순서는 seed로 섞는다.
-기존 결과는 저장된 좌표로 그림만 교체할 수 있다. 이전 PNG는 덮어쓰며 별도 사본을 남기지 않는다.
+UMAP and PCA plots default to borderless points with area `2 pt²`. Set `--point-size 0.25`, for example, in `30` or `21`. The legend size stays fixed, and a seed controls random plotting order.
+Existing coordinates can be reused to redraw figures. Redrawing replaces the PNGs in place.
 
 ```bash
 python LLM_pilot/scripts/03_comparison/redraw_figures.py --all
-# 한 분석만 바꿀 때
+# Redraw one analysis only.
 python LLM_pilot/scripts/03_comparison/redraw_figures.py --input LLM_pilot/results/analyses/my_langcell --point-size 0.25
 ```
 
-Embedding만 따로 추출해야 할 때는 기존 `LLM_pilot/scripts/02_embedding/run_model.py --model ... --input ... --output 파일.h5ad`도 사용할 수 있다.
-이 개별 추출 명령의 `--output`은 **H5AD 파일명**, 위의 분석/평가 명령에서는 **분석 폴더명**이다.
-`Common/scripts/01_environment/smoke_analysis.py`·`LLM_pilot/scripts/01_assets/smoke_models.py`는 합성 데이터 설치 검사다.
-이전 모델 동작 검증 이력은 `LLM_pilot/reports/readiness/model_execution_status.json`에 보존했으며, 당시 검증용 embedding/checkpoint는 정리했다.
+To extract embeddings without running evaluation, use `LLM_pilot/scripts/02_embedding/run_model.py --model ... --input ... --output FILE.h5ad`. For this command, `--output` is an **H5AD filename**. For the analysis and evaluation commands above, it is an **analysis directory**.
+`Common/scripts/01_environment/smoke_analysis.py` and `LLM_pilot/scripts/01_assets/smoke_models.py` check installation with synthetic data.
+The earlier model smoke tests were recorded in `LLM_pilot/reports/readiness/model_execution_status.json`. Their temporary embeddings and checkpoints were removed.
 
-## Jupyter 사용 시에만 실행 (선택)
+## Optional Jupyter setup
 
 ```bash
 jupyter lab --no-browser --ip=127.0.0.1
 ```
 
-이 명령은 노트북 작업용 Jupyter 서버를 시작한다. 터미널에서 데이터 검증 스크립트를 실행할 때는 필요하지 않다.
+This command starts a server for notebook work. Terminal-based validation can run directly.
 
-VS Code에서 이 폴더를 열면 기본 interpreter는 `.envs/analysis/bin/python`이다.
-노트북 커널은 `ASD+NDD (analysis, Python 3.10)`과 `ASD+NDD (models, Python 3.10)`을
-사용한다. Jupyter는 localhost에서 실행하며 원격 IDE의 포트 전달을 이용한다.
+In VS Code, the default interpreter for this project is `.envs/analysis/bin/python`.
+The notebook kernels are `ASD+NDD (analysis, Python 3.10)` and `ASD+NDD (models, Python 3.10)`. Jupyter listens on localhost and can use the remote IDE's port forwarding.
 
-## 환경
+## Environments
 
-| 환경 | 목적 | 핵심 패키지 |
+| Environment | Purpose | Key packages |
 |---|---|---|
-| `.envs/analysis` | 공통 QC·메타데이터·통계·시각화, scELMo/GenePT의 행렬 연산 경로 | Python 3.10, NumPy 1.26.4, Scanpy 1.10.4, AnnData 0.10.9, sklearn 1.5.2, JupyterLab |
-| `.envs/models` | LangCell와 biolord의 호환되는 구버전 의존성 | torch 2.0.1 CUDA 11.7, Scanpy 1.9.3, NumPy 1.23.4, Transformers 4.39.1, scvi-tools 1.1.6 |
+| `.envs/analysis` | Shared QC, metadata, statistics, visualization, and the scELMo and GenePT matrix workflows | Python 3.10, NumPy 1.26.4, Scanpy 1.10.4, AnnData 0.10.9, sklearn 1.5.2, JupyterLab |
+| `.envs/models` | Compatible older dependencies for LangCell and biolord | torch 2.0.1 CUDA 11.7, Scanpy 1.9.3, NumPy 1.23.4, Transformers 4.39.1, scvi-tools 1.1.6 |
 
-기존 conda 환경과 shell 초기화 파일은 변경하지 않았다. 두 모델이 공유하는 의존성을
-하나의 별도 환경에 설치하여 중복 CUDA 저장 공간을 줄였다. `source Common/scripts/01_environment/activate.sh models`로
-전환한다. PyTorch만 GPU를 사용하며 보조 JAX 의존성은 CPU로 설정한다. 실제 GPU 학습을
-시작하기 전에 `nvidia-smi`로 여유 메모리를 확인한다. 기본 설정은 CPU다.
+The existing Conda environments and shell initialization files were preserved. A separate environment shares dependencies between the two models to reduce duplicated CUDA storage. Switch with `source Common/scripts/01_environment/activate.sh models`.
+PyTorch can use the GPU, while the supplemental JAX dependency is configured for CPU. Check available GPU memory with `nvidia-smi` before starting GPU training. The default is CPU.
 
-프롬프트에 `.venv`와 analysis 환경이 함께 표시되면서 `No module named 'anndata'`가 나오면
-`source Common/scripts/01_environment/activate.sh analysis`를 다시 실행한다. 전환 스크립트는 editor에서 상속된
-가상환경 경로도 정리한다. 환경 선택을 확실히 하려면 `python` 대신
-`.envs/analysis/bin/python`으로 실행한다. 해당 환경에는 `anndata`가 설치되어 있다.
+If the prompt shows both `.venv` and the analysis environment and the command returns `No module named 'anndata'`, rerun `source Common/scripts/01_environment/activate.sh analysis`. The activation script cleans up virtual-environment paths inherited from the editor.
+Use `.envs/analysis/bin/python` directly to select the interpreter containing `anndata`.
 
-재설치:
+To reinstall the environments, run the following.
 
 ```bash
 python3 LLM_pilot/scripts/01_assets/fetch_model_sources.py
@@ -416,13 +329,12 @@ bash Common/scripts/01_environment/bootstrap.sh models
 bash Common/scripts/01_environment/register_kernels.sh
 ```
 
-직접 의존성은 `Common/envs/*.in`, 검증 당시 전체 패키지는 `Common/envs/*.lock.txt`, conda 기본 패키지는
-`Common/envs/analysis.conda-explicit.txt`에 기록한다. 공식 소스 커밋은 `LLM_pilot/configs/model_sources.json`에 고정했다.
-모델 환경의 로컬 geneformer와 biolord는 해당 소스에서 editable 설치한다.
+Direct dependencies are in `Common/envs/*.in`, the verified package set is in `Common/envs/*.lock.txt`, and the base Conda packages are in `Common/envs/analysis.conda-explicit.txt`. Official source revisions are pinned in `LLM_pilot/configs/model_sources.json`.
+The model environment installs the local Geneformer and biolord sources in editable mode.
 
-## 실행 검증
+## Verify execution
 
-### 다운로드된 파일 및 사전학습 가중치 확인
+### Downloaded assets and pretrained weights
 
 ```bash
 source Common/scripts/01_environment/activate.sh analysis
@@ -432,12 +344,12 @@ source Common/scripts/01_environment/activate.sh models
 python LLM_pilot/scripts/01_assets/verify_model_assets.py
 ```
 
-다운로드 스크립트는 기존 파일을 확인하고 누락 파일을 받는다.
-실행 검사 스크립트는 원 논문 입력에서 소수 세포만 읽어 동작을 확인한다. 원본은 수정하지 않는다.
-한 모델만 검사하려면 `--only scelmo`, `--only genept`, `--only langcell`, `--only biolord`를 붙인다.
-`LLM_pilot/reports/ready_*.json`과 `LLM_pilot/results/readiness/`에 결과를 저장하며 CPU가 기본값이다.
+The downloader checks existing files and retrieves missing ones.
+The verification script reads a few cells from the original published inputs and leaves those files unchanged.
+To check a single model, pass `--only scelmo`, `--only genept`, `--only langcell`, or `--only biolord`.
+Results go to `LLM_pilot/reports/ready_*.json` and `LLM_pilot/results/readiness/`. CPU is the default.
 
-### 합성 데이터 기반 환경 검사
+### Synthetic-data environment checks
 
 ```bash
 source Common/scripts/01_environment/activate.sh analysis
@@ -450,62 +362,42 @@ source Common/scripts/01_environment/activate.sh models
 python LLM_pilot/scripts/01_assets/smoke_models.py
 ```
 
-모든 smoke 산출물은 합성 데이터다. 설치·입출력·최소 학습 경로를 검증하며 실제 ASD 성능을
-나타내지 않는다. 합성 검사 결과는 `Common/reports/environment/environment_check.json`, `LLM_pilot/reports/smoke_*.json`과
-`LLM_pilot/logs/`에서 확인한다. 실제 데이터 소규모 동작 검사인 `LLM_pilot/reports/ready_*.json`과 구분한다.
+The smoke outputs use synthetic data to verify installation, I/O, and minimal training paths. ASD performance is evaluated separately.
+See `Common/reports/environment/environment_check.json`, `LLM_pilot/reports/smoke_*.json`, and `LLM_pilot/logs/` for synthetic checks. The small-scale checks on real data use `LLM_pilot/reports/ready_*.json`.
 
-## 데이터 준비 상태
+## Input preparation
 
-2026-11-06 사용자 요청에 따라 원 논문이 연결한 [저자 공개 데이터](https://cells.ucsc.edu/autism/downloads.html)의
-`rawMatrix.zip`을 사용한다. **104,559세포 × 65,217유전자**, 조직 샘플 41개,
-ASD 15명·대조군 16명, 원 연구 cell type 17개를 보존한다.
+On 2026-11-06, the study adopted `rawMatrix.zip` from the author-deposited dataset referenced by the original paper. It retains **104,559 cells × 65,217 genes**, 41 tissue samples, 15 ASD donors and 16 controls, and 17 cell types from the original study. [Author-deposited data](https://cells.ucsc.edu/autism/downloads.html)
 
-원본은 `Common/data/raw/Velmeshev2019/`, 추가 필터링·정규화 없이 형식만 변환하는 입력은
-`Common/data/processed/velmeshev2019_original_counts.h5ad`다. 기본 입력은 `LLM_pilot/configs/benchmark.yaml`에 지정했다.
-준비 결과와 전체 count의 저장 전후 검증은 `Common/reports/data/original_velmeshev_preparation.json`에 기록한다.
+The original files are expected at `Common/data/raw/Velmeshev2019/`. The format-converted input, with counts otherwise unchanged and without additional filtering or normalization, is `Common/data/processed/velmeshev2019_original_counts.h5ad`. The default input is set in `LLM_pilot/configs/benchmark.yaml`.
+`Common/reports/data/original_velmeshev_preparation.json` records the preparation and verification of all counts before and after saving.
 
-기존 BrainAtlas QC 후 파일 43개는 `Common/data/reference/Velmeshev2019_BrainAtlas_QC/`로 옮겨 보존했다.
-이전 로컬 subset의 donor/진단 구성과 매칭 결과는 참고 기록이며, 현재 입력 cohort를 결정하는 데 사용하지 않는다.
-입력 규격과 원본 보호 규칙은 data/README.md를 따른다.
+The 43 historical BrainAtlas QC files were archived at `Common/data/reference/Velmeshev2019_BrainAtlas_QC/`. Donor, diagnosis, and matching information from that historical subset is retained as context. The current cohort comes from the author-deposited data.
+The input contract and source-preservation rules are described in data/README.md.
 
-추가 입력으로 Dup15q 대뇌 오가노이드를 준비했다.
-UCSC의 `Organoids` 하위 데이터만 포함하며, 106,302세포 × 36,601유전자,
-control 3개·Dup15q 3개 iPSC 세포주, 배양일 50·100·150일의 자료다.
-입력은 `Common/data/processed/dup15q_cortical_organoids_counts.h5ad`, 데이터 기록은
-`LLM_pilot/configs/dup15q_organoids.yaml`이다. `condition`은 `control`/`Dup15q`이므로 실행 시
-`--disease-label Dup15q`를 지정한다. 독립 그룹은 세포주이며 기존 5 donor/condition 기준을
-충족하지 않으므로, 별도 안내의 탐색적 평가 조건과 세포주 단위 fold를 사용한다.
+Dup15q cortical organoids provide a second input. The dataset includes only the UCSC `Organoids` subset, with 106,302 cells × 36,601 genes, 3 control and 3 Dup15q iPSC lines, and culture days 50, 100, and 150.
+The input is `Common/data/processed/dup15q_cortical_organoids_counts.h5ad`, and its dataset record is `LLM_pilot/configs/dup15q_organoids.yaml`.
+Since `condition` uses `control` and `Dup15q`, set `--disease-label Dup15q`.
+The independent unit is the line. The six lines yield fewer than five groups per condition, so use the separate exploratory criteria and line-level folds.
 
-## 현재 ASD/NDD 파일럿의 다음 작업
+## Follow-up work identified in the ASD/NDD pilot
 
-1. 원 연구 입력의 QC 분포와 cell type별 donor·batch·region 구성을 점검한다.
-   원본을 그대로 유지하고, 분석별 세포/유전자 선택이 필요하면 별도 사본과 명시적 규칙을 사용한다.
-2. 중복 gene symbol을 임의로 제거하지 않고, 모델별 gene mapping과 입력 coverage를 기록한다.
-3. 준비된 scELMo/GenePT embedding과 LangCell checkpoint를 이용해 본 분석의 입력 처리·평가할 표현을 확정한다.
-4. 구현된 공통 평가로 사전 고정한 donor 분할·공변량 규칙을 전체 cohort에 적용하고,
-   동일 세포·seed·평가 조건으로 모델 간 대조실험을 수행한다. 소규모 실행 결과만으로 모델을 선택하지 않는다.
-5. biolord는 세포별 학습 latent를 사용하므로 새로운 donor의 세포를 처리하는 절차를 먼저 설계한다.
-   질환 label을 사용한 학습 결과는 pretrained 비교와 분리한다.
+1. Inspect QC distributions and donor, batch, and region composition by cell type. Preserve original inputs. If an analysis requires cell or gene selection, use a separate copy and document the selection rules.
+2. Preserve duplicate gene symbols until model-specific matching, and record gene mapping and input coverage for every model.
+3. Finalize input processing and select the representations to evaluate using the prepared scELMo and GenePT embeddings and the LangCell checkpoint.
+4. Apply the specified donor splits and covariate rules to the full cohorts using the shared evaluation. Run model comparisons on the same cells, seeds, and evaluation settings. Use full-cohort evidence for model selection.
+5. Design inference on cells from new donors for biolord, which uses fitted cell-specific latents. Report diagnosis-supervised training separately from comparisons using pretrained representations.
 
-초기 환경 연결 검사는 GenePT 8,192세포·31 donor를 사용한 소규모 실행이었다.
-20 cells/donor×cell type·5 donors/condition 기준, bootstrap/permutation 각 200회의 실행 확인 기록과
-최신 전체 cohort 평가는 구분한다. 현재 GenePT 전체 singlet 결과는
-최신 보고서, 모델 간 평가는 이 문서 상단의 비교 보고서를 참고한다. 환경 준비 기록은
-reports/setup_status.md에서 이어간다.
+The initial GenePT setup check used 8,192 cells from 31 donors, 20 cells per donor × cell type, 5 donors per condition, and 200 bootstrap and 200 permutation draws. It verifies the execution path. Full-cohort evidence is recorded in the separate singlet and model-comparison reports.
+The environment preparation record continues in reports/setup_status.md.
 
-## 질환 신호 평가·입력 민감도 v1
+## Disease-signal evaluation and input sensitivity v1
 
-2026-11-09 요청으로 진단군별 kNN 순도, 같은 cell type 안의 진단 근접도,
-held-out 질환 축과 소규모 가상 발현 변경을 별도 파이프라인으로 구현했다.
-설정은 [configs/disease_signal_v1.yaml](../configs/disease_signal_v1.yaml),
-단계별 방법·입력·재실행은 [docs/disease_signal_v1.md](disease_signal_v1.md)에 있다.
+On 2026-11-09, a separate pipeline was implemented for diagnosis-stratified kNN purity, diagnostic proximity within a cell type, held-out disease-axis evaluation, and small simulated expression changes. [Configuration](../configs/disease_signal_v1.yaml) · [Methods, inputs, and rerun instructions](disease_signal_v1.md)
 
-이번 실행은 `LLM_pilot/results/benchmarks/disease_signal_v1/run_001/`에 완료했다.
-데이터셋×모델 폴더마다 `figures/`, `tables/`, `metrics/`, `artifacts/`, `LLM_pilot/logs/`, `report.md`를 둔다.
-실제 저장소는 `/inputs/research-storage/disease_signal_v1_20261109`이며 기존 결과와 원본은 보존한다.
-두 데이터셋×5모델의 기본 평가와, 재입력 가능한 4모델의 소규모 perturbation을 수행했다.
-통합 보고서와
-검증 기록을 확인한다.
+The completed run was saved to `LLM_pilot/results/benchmarks/disease_signal_v1/run_001/`.
+Each dataset × model directory contains `figures/`, `tables/`, `metrics/`, `artifacts/`, `LLM_pilot/logs/`, and `report.md`.
+The historical storage path is `/inputs/research-storage/disease_signal_v1_20261109`. The original inputs and prior outputs were preserved.
+Baseline evaluation covered two datasets × five models. Small perturbation tests covered the four models that accept changed inputs. The integrated report and verification record document the outputs.
 
-가상 발현 변경은 생물학적 반응 예측의 검증이 아니다. Biolord의 unknown latent는 재입력 실험에서 제외하고,
-원문과 동일 embedding 생성 조건이 없는 텍스트 대조는 `unavailable`로 기록한다. 전체 UMAP은 선택 단계다.
+The expression changes measure input sensitivity. Biological response prediction requires separate validation. Biolord's unknown latent is excluded from re-input testing. Text controls without an identical embedding generation procedure are recorded as `unavailable`. Full-cohort UMAP is optional.

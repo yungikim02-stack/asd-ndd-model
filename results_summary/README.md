@@ -1,12 +1,12 @@
-# 집계 지표
+# Aggregate results
 
-공개 결과표의 단위는 실험 조건·seed·분할이다. 그림의 scVI 비교는 동일한 발현·도너 분할에서 버전별 E1을 동결한 E2 평가를 사용한다.
+The public tables summarize results by experimental condition, random seed, or evaluation split. The common scVI comparison in the main README holds expression inputs and donor splits fixed, freezes each version's E1 prior, and retrains E2.
 
-| 파일 | 평가 |
+| Table | Evaluation |
 |---|---|
-| [v0 전체 뇌 학습](v0-full-master-seeds.tsv) | 14범주 test · 185 도너 그룹 |
-| [v1 질환 prior](v1-disease-prior.tsv) | 텍스트, 실제 연결, 셔플 비교 |
-| [v2 질환 memory](v2-disease-memory.tsv) | MLP와 Transformer 비교 |
-| [v0–v4 공통 scVI](scvi-v0-v4-seed-summary.tsv) | 93 도너 · validation/test 평균과 표준편차 |
-| [공통 scVI 대응 차이](scvi-v0-v4-paired-auroc.tsv) | 대표 seed · v0 대비 test bootstrap 구간 |
-| [v3 E1 손실 ablation](v3-e1-loss-ablation.tsv) | 동일 scVI 입력에서 E1 손실 4조건 비교 |
+| [v0 on the pooled brain dataset](v0-full-master-seeds.tsv) | 14 diagnosis categories and 185 test donor groups |
+| [v1 disease prior](v1-disease-prior.tsv) | Disease descriptions alone, real links, and shuffled links |
+| [v2 disease memory](v2-disease-memory.tsv) | MLP and Transformer comparison |
+| [v0–v4 on the common scVI input](scvi-v0-v4-seed-summary.tsv) | Validation and test means and standard deviations across seeds in the 93-donor cohort |
+| [Paired scVI AUROC contrasts](scvi-v0-v4-paired-auroc.tsv) | Test AUROC differences versus v0 with paired donor bootstrap intervals for a representative seed |
+| [v3 E1 loss ablation](v3-e1-loss-ablation.tsv) | Four E1 loss configurations with the same scVI input |

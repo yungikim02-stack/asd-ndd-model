@@ -1,19 +1,19 @@
 # HJL_edit
 
-협업 모델의 `wordvec-disease` v2 세포 모델을 기반으로, 질환–유전자 연결을 유전자 prior와 관계 대조학습에 사용하는 독립 실험 프로젝트다. 원본 코드는 각 버전의 `vendor/`에 복사하고 수정 구현은 `src/`에 둔다. 원본 모델·입력·결과 파일은 변경하지 않는다.
+This project adapts the collaborator's `wordvec-disease` v2 cell model to incorporate disease–gene relationships into its gene prior and contrastive objective. The local experiments used authorized copies of the original code under each version's `vendor/` directory. This release contains the modified implementation under `src/` and requires the original model and inputs separately.
 
-현재 버전은 [v0](v0/README.md)이며, 실행 설정은 [v0_transformer_raw.json](v0/configs/v0_transformer_raw.json)에 있다. 여기서 `v0`는 이 프로젝트의 첫 실험 버전 이름이다.
+The first experimental model is [v0](v0/README.md). Its configuration is [v0_transformer_raw.json](v0/configs/v0_transformer_raw.json).
 
-| 항목 | 현재 v0 설정 |
+| Component | v0 setting |
 |---|---|
-| 세포 모델 | 협업 v2의 Transformer, `prior=both` |
-| 입력 | 원본 73,340세포·96 donor, 고정 유전자 3,000개, 원래 donor 분할 |
-| 조건 토큰 | 나이·성별·영역·종·데이터셋 5개 유지 |
-| 공동 prior | 고정 LangCell 특징으로 시작하는 유전자 3,000개 + ASD·Dup15q 질환 노드 2개 |
-| 그래프 | 기존 GG 관계 + 별도 관계 유형의 질환→유전자·유전자→질환 연결 |
-| 학습 손실 | masked RNA 복원 + 세포 유형 분류 + 외부 DG 연결 대조학습 |
-| 첫 실행 | Transformer 한 조건, seed 0, 8 epoch, batch size 16 |
+| Cell model | Collaborator v2 Transformer, `prior=both` |
+| Input | Original 73,340 cells and 96 donors, fixed set of 3,000 genes, original donor split |
+| Conditioning tokens | Age, sex, region, species, and dataset |
+| Joint prior | 3,000 gene nodes and two disease nodes, ASD and Dup15q, initialized from frozen LangCell features |
+| Graph | Existing gene–gene (GG) relations and separate disease→gene and gene→disease relation types |
+| Training loss | Masked RNA reconstruction, cell-type classification, and external disease–gene (DG) contrastive learning |
+| Initial run | One Transformer condition, seed 0, 8 epochs, batch size 16 |
 
-새 DG 손실은 실제 외부 연결을 positive로 지정하고 유전자 3,000개 전체를 비교한다. 기존 ASD risk/control 유전자 anchor 손실은 사용하지 않는다. 개인별 진단은 모델 입력 토큰이나 진단 분류 손실로 넣지 않는다.
+The DG objective treats known external associations as positives and compares them against all 3,000 genes. It replaces the ASD risk/control gene anchor loss. Individual diagnoses are reserved for evaluation and excluded from the input tokens and classification loss.
 
-준비·실행·재개 명령, 연결 수, 손실 정의와 해석 범위는 [v0 README](v0/README.md)에 기록한다. 원본 복사본의 파일별 출처와 SHA-256은 vendor manifest에서 확인할 수 있다.
+The [v0 README](v0/README.md) explains preparation, training and resumption, and records the edge counts, objective, and evaluation scope. The local vendor manifest recorded the provenance and SHA-256 of the original code copies.

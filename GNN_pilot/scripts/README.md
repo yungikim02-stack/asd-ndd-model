@@ -1,14 +1,14 @@
-# GNN 실행 순서
+# GNN workflow entry points
 
-| 단계 | 폴더 | 하는 일 |
+| Stage | Directory | Purpose |
 | --- | --- | --- |
-| 01 | `01_prepare/` | 데이터 준비·입력 감사 |
-| 02 | `02_evaluation/` | embedding 지표·추가 실험·pseudobulk·검정·분해 |
-| 03 | `03_reporting/` | UMAP·요약·보고서·독립 검증 |
-| 04 | `04_orchestration/` | CPU/GPU 실행 큐·전체 데이터 실행 감독·진행 추적 |
-| 05 | `05_maintenance/` | 과거 복구·완료 cache 정리·문서 연결 정비 |
+| 01 | `01_prepare/` | Data preparation and input audit |
+| 02 | `02_evaluation/` | Embedding metrics, follow-up experiments, pseudobulk, statistical tests, and representation decomposition |
+| 03 | `03_reporting/` | UMAP, summaries, reports, and independent verification |
+| 04 | `04_orchestration/` | CPU/GPU queues, full-cohort run supervision, and progress tracking |
+| 05 | `05_maintenance/` | Historical recovery, completed-cache cleanup, and documentation updates |
 
-학습 구현은 각 파이프라인의 `GNN_pilot/P1/scripts/`와 `GNN_pilot/P2/scripts/`에 유지합니다. 이곳의 공통 실행 코드는 P1/P2 학습기를 호출하거나 결과를 평가합니다.
+Each pipeline's training implementation lives in `GNN_pilot/P1/scripts/` or `GNN_pilot/P2/scripts/`. The shared scripts here call those trainers or evaluate their outputs.
 
 ```bash
 python GNN_pilot/scripts/01_prepare/prepare_full.py --dataset velmeshev --help
@@ -19,6 +19,6 @@ python GNN_pilot/scripts/03_reporting/verify_p2_full_followup.py --help
 python GNN_pilot/scripts/04_orchestration/run_p2_full_followup.py --help
 ```
 
-`prepare_full.py`, `evaluate_full.py`, `followup.py`는 `--list`, `--help`, `--dry-run`을 지원합니다. Dry-run은 입력 검증·학습·결과 기록 없이 호출 경로와 인자만 보여 줍니다. Perez·Velmeshev 준비/평가 CLI를 각각 통합했고, 통계·교란·정보 분해는 `followup.py` 하위 단계로 묶었습니다. 데이터별 기본값과 실제 분석 구현은 유지했습니다.
+`prepare_full.py`, `evaluate_full.py`, and `followup.py` support `--list`, `--help`, and `--dry-run`. The dry run shows the command path and arguments without validating inputs, training, or writing results. The preparation and evaluation CLIs accept either Perez or Velmeshev. Statistical analysis, input sensitivity, and representation decomposition are subcommands of `followup.py`. Dataset-specific defaults and analysis implementations are retained.
 
-전체 감독 실행기는 결과를 재개하므로 도움말을 확인한 뒤 실행합니다. `05_maintenance/`는 통상적인 학습·평가에 필요하지 않으며 목적이 맞을 때만 사용합니다. 보고서 생성과 최종 검증은 서로 독립 단계입니다. 기존 결과와 source hash는 그대로 보존했습니다.
+The full-cohort supervisor resumes existing work. Review its help before starting it. Use `05_maintenance/` for the specific maintenance tasks it documents. Report generation and final verification run independently. Existing outputs and source hashes were retained.
